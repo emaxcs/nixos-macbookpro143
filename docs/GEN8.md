@@ -72,3 +72,4 @@ Compare `frequency_mhz` and `signal_dbm` before and after wake. Pass `--gateway`
 | Cycle | AC / BAT | Durée / time | SOCW | OLED / Fn / touch | HP / mic / jack | Wi-Fi / LAN | PCI / USB / TB | WARN / Oops | Décision / decision |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | — | ~3 s S3 | 1 + 1 | OK global | audio OK, mic/jack — | LAN +60 s, perte / loss +90 s | 2 xHCI reinit | 0 / 0 | [Arrêt / stop](S3-FIELD-TEST.md) |
+| Essai séparé / separate trial | BAT | ~3,4 s S3 | 1 + 1 | — | — | 5 GHz échec / failed, 2,4 GHz +82,859 s | Wi-Fi D0 | 0 / 0 | [Profil retiré / profile removed](S3-FIELD-TEST.md) |

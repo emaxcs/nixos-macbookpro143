@@ -122,12 +122,12 @@ Wi-Fi link up. iBridge reset, both T1 sleep messages present and appletb still r
 Un cycle deep. Touch Bar et audio fonctionnels au réveil selon le testeur.
 Volume très faible aux deux premiers crans au démarrage. Aucun réglage de gain modifié.
 Le même réseau a été rejoint sur un autre BSSID après la veille. Cela peut correspondre
-à deux radios du même équipement. La fréquence du second reste inconnue.
+à deux radios du même équipement. La fréquence du second n’a pas été mesurée lors de ce premier essai.
 
 One deep cycle. The tester confirmed working audio and Touch Bar after wake.
 Very low volume at the first two steps at boot. No gain changes.
 The same network was rejoined on a different BSSID, possibly another radio on
-the same device. The second frequency is unknown.
+the same device. The second frequency was not measured in that first trial.
 
 | Après réveil / after wake | Export avant redémarrage / saved capture | Journal complet / full boot |
 |---|---:|---:|
@@ -169,14 +169,42 @@ belongs to the preceding phase. Missing records can also indicate incomplete log
 journalctl -b -1 -q -o short-monotonic --no-pager _TRANSPORT=kernel + _SYSTEMD_UNIT=wpa_supplicant.service | python3 qualification/wifi.py
 ```
 
-Prochain essai autorisé séparément, limiter temporairement un profil de test
-au BSSID initial, sans modifier la puissance, le pilote ou le routeur.
-Vérifier le BSSID effectif avant et après un seul S3 surveillé. Observer 15 min,
-suivre la passerelle locale, arrêter à la première perte et revenir au profil initial.
-Une réussite ne distinguera pas à elle seule l'effet de la radio et celui de l'itinérance.
+### Essai du profil temporaire / Temporary profile trial
 
-With separate approval, temporarily constrain a test profile to the initial BSSID.
-Keep power settings, driver and router unchanged. Verify the actual BSSID before
-and after one supervised S3. Monitor the gateway for 15 minutes, stop on the first
-loss and restore the original profile. Success alone cannot isolate radio selection
-from roaming behaviour.
+Sur batterie, le profil limité au BSSID initial fonctionne avant S3 à 5 500 MHz
+(canal 100). Après la sortie noyau, dix événements de statut 16 précèdent la
+première connexion. NetworkManager abandonne le profil de test à +79,5 s.
+Le profil d’origine se connecte à +82,859 s sur le second BSSID, mesuré cette
+fois à 2 412 MHz. Le profil temporaire inactif est supprimé. Aucun verrou
+permanent à recommander. La carte est en D0 et les interruptions progressent.
+
+Le journal ne montre aucune nouvelle déconnexion pendant les cinq premières
+minutes après association. La série de sondes de la passerelle commence plus
+tard, environ 334 s après association. Sur ses cinq premières minutes, 58 réponses
+sur 59. L’absence de réponse ICMP isolée ne prouve pas une perte d’association.
+Après un balayage, un autre réseau est visible sur le canal 100, mais la radio
+initiale est absente des deux caches. Impossible de départager une absence
+d’émission de la borne et un défaut de détection par le Mac.
+
+On battery, the temporary profile pinned to the original BSSID worked at
+5,500 MHz before S3. Ten status 16 events preceded the first connection after
+kernel resume. NetworkManager gave up on the test profile at +79.5 s. The
+original profile connected at +82.859 s to the second BSSID, now measured
+at 2,412 MHz. The inactive temporary profile was removed. Do not deploy a
+permanent lock. The card was in D0 with increasing interrupt counts.
+
+No disconnection was logged in the first five minutes after association.
+Gateway monitoring began roughly 334 s after association. Its first five
+minutes yielded 58 replies out of 59. A missed probe alone does not establish
+a disconnection. A scan found a different network on channel 100, while
+the original radio was absent from both caches. This cannot distinguish
+an AP transmission issue from a Mac detection issue.
+
+**Prochain contrôle / Next check** — Vérifier simultanément sur un second
+appareil si le même réseau émet en 5 GHz. Vérifier la fréquence réelle sur
+le Mac avant de chronométrer cinq minutes par bande. Contrôler le lien, les
+événements WNM, les déconnexions et la passerelle. Une bascule de bande
+invalide le test de la bande de départ. / Check whether another device sees
+the same network on 5 GHz at the same time. Verify the actual frequency on
+the Mac before timing five minutes per band. Track link, WNM, disconnects
+and gateway replies. A band change invalidates the starting band’s trial.
