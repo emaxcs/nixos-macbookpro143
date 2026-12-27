@@ -4,11 +4,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      publish_alpha:
-        description: Publish a reviewed alpha release
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -16,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   bootstrap:
-    name: Generate or verify lock
+    name: Verify pinned inputs and private data
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -28,20 +23,11 @@ jobs:
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
       - name: Lock immutable inputs
         run: |
-          if [ ! -f flake.lock ]; then
-            nix flake lock path:.
-          else
-            nix flake metadata path:. --no-update-lock-file
-            git diff --exit-code -- flake.lock
-          fi
-          echo 'BEGIN_FLAKE_LOCK'
-          cat flake.lock
-          echo 'END_FLAKE_LOCK'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: resolved-flake-lock
-          path: flake.lock
-          if-no-files-found: error
+          test -s flake.lock
+          nix flake metadata path:. --no-update-lock-file
+          git diff --exit-code -- flake.lock
+          bash -n offline/prepare-macos.sh
+          bash offline/prepare-macos.sh --help
   checks:
     needs: bootstrap
     runs-on: ubuntu-24.04
@@ -52,9 +38,9 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
       - run: |
-          test -f flake.lock || nix flake lock path:.
+          test -s flake.lock
           nix flake check path:. --no-update-lock-file --print-build-logs
-          nix build --no-link --no-update-lock-file path:.#portable
+          nix build --no-link --no-update-lock-file path:.#portable path:.#bootstrap
   official-install:
     needs: bootstrap
     runs-on: ubuntu-24.04
@@ -80,6 +66,8 @@ jobs:
             -e 's/audio.enable = false;/audio.enable = true;/' \
             -e 's/power.nvmeD3coldWorkaround = false;/power.nvmeD3coldWorkaround = true;/' "$fixture/mbp143.nix"
           nix eval --raw "path:$fixture#nixosConfigurations.macbookpro143.config.system.build.toplevel.drvPath" --override-input mbp143 "path:$PWD"
+          sed -i 's/mbp143.nixosModules.default/mbp143.nixosModules.full/' "$fixture/flake.nix"
+          nix eval --raw "path:$fixture#nixosConfigurations.macbookpro143.config.system.build.toplevel.drvPath" --override-input mbp143 "path:$PWD"
       - name: Check pinned private preparation reference
         run: |
           tmp=$(mktemp -d)
@@ -88,7 +76,7 @@ jobs:
           test -s "$tmp/prepared.txt"
       - name: Check public GitHub flake retrieval
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: nix flake metadata tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz --no-update-lock-file
+        run: nix flake metadata tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/${{ github.sha }}.tar.gz --no-update-lock-file
   offline-wifi:
     needs: bootstrap
     runs-on: ubuntu-24.04
@@ -101,15 +89,13 @@ jobs:
       - name: Build standalone USB rescue ZIP
         run: |
           nix build path:.#offline-wifi --no-update-lock-file --print-build-logs
-          (cd result && sha256sum -c SHA256SUMS)
+          bash release/package.sh result artifacts
           unzip -q result/mbp143-offline-wifi.zip -d usb-test
           (cd usb-test && sha256sum -c SHA256SUMS && bash wifi-rescue.sh --help)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: mbp143-offline-wifi
-          path: |
-            result/mbp143-offline-wifi.zip
-            result/SHA256SUMS
+          name: mbp143-release-kit
+          path: artifacts/
           if-no-files-found: error
           retention-days: 90
   compatibility:
@@ -126,64 +112,20 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
       - run: |
-          test -f flake.lock || nix flake lock path:.
+          test -s flake.lock
           nix build --no-update-lock-file --no-link --print-build-logs "path:.#touchbar-${{ matrix.kernel }}" "path:.#cs8409-${{ matrix.kernel }}" "path:.#cs8409-resume-${{ matrix.kernel }}" "path:.#thunderbolt-sxfp-${{ matrix.kernel }}" "path:.#portable-${{ matrix.kernel }}"
-  iso:
-    needs: checks
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [baseline, candidate]
+  macos:
+    needs: bootstrap
+    runs-on: macos-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
-      - name: Build live ISO
+      - name: Check macOS preparation without hardware or network credentials
         run: |
-          test -f flake.lock
-          nix build --no-update-lock-file --print-build-logs "path:.#iso-${{ matrix.image }}"
-          mkdir -p artifacts
-          cp result/iso/*.iso artifacts/
-          (cd artifacts && sha256sum *.iso > SHA256SUMS)
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: mbp143-${{ matrix.image }}-iso
-          path: artifacts/
-          if-no-files-found: error
-          retention-days: 7
-  publish-alpha:
-    name: Publish immutable alpha USB kit
-    needs: [checks, official-install, offline-wifi, compatibility]
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_alpha && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
-      - name: Build and verify public release assets
-        run: |
-          nix build path:.#offline-wifi --no-update-lock-file --print-build-logs
-          (cd result && sha256sum -c SHA256SUMS)
-      - name: Publish new prerelease only
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag=$(cat release/VERSION)
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release already exists; not overwriting immutable assets."
-            exit 0
-          fi
-          gh release create "$tag" result/mbp143-offline-wifi.zip result/SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title "MacBookPro14,3 $tag — Wi-Fi USB kit" --notes-file release/NOTES.md
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets,isPrerelease
+          /bin/bash -n offline/prepare-macos.sh
+          /bin/bash offline/prepare-macos.sh --help
+          /bin/bash scripts/prepare-nvram.sh --help
+          python3 -m unittest discover -s tests -p 'test_macos_kit.py'
+          python3 -m unittest discover -s tests -p 'test_prepare_nvram.py'

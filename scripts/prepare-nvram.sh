@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: MIT
 # macOS/Linux preparation, no root required. Never modifies the source.
 set -euo pipefail
+umask 077
+export LC_ALL=C
 die() { echo "ERROR: $*" >&2; exit 1; }
 source_file=
 output=
@@ -33,7 +35,7 @@ fi
 mac=$(printf '%s' "$mac" | tr '[:upper:]' '[:lower:]')
 [[ $mac =~ ^[0-9a-f][048c](:[0-9a-f]{2}){5}$ && $mac != 00:90:4c:* &&
    $mac != 00:00:00:00:00:00 ]] || die "not a valid globally administered hardware MAC"
-tmp=$(mktemp -d)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/mbp-nvram.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 if $reference; then
   echo "WARNING: community 3-antenna board dump, not hardware-certified; local use only."
