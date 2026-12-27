@@ -73,3 +73,44 @@ Compare `frequency_mhz` and `signal_dbm` before and after wake. Pass `--gateway`
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | — | ~3 s S3 | 1 + 1 | OK global | audio OK, mic/jack — | LAN +60 s, perte / loss +90 s | 2 xHCI reinit | 0 / 0 | [Arrêt / stop](S3-FIELD-TEST.md) |
 | Essai séparé / separate trial | BAT | ~3,4 s S3 | 1 + 1 | — | — | 5 GHz échec / failed, 2,4 GHz +82,859 s | Wi-Fi D0 | 0 / 0 | [Profil retiré / profile removed](S3-FIELD-TEST.md) |
+
+## Essai BTM isolé / Isolated BTM trial
+
+Uniquement depuis le témoin GEN 8 sous Linux 6.18.70 sur le Mac de référence.
+Le [candidat](../qualification/btm-candidate.nix) ajoute le pilote expérimental
+dans `updates/`. La version standard reste dans `kernel/`. La construction
+[de laboratoire](S3-FIELD-TEST.md) seule ne change aucun profil.
+La copie pour cet essai perd ses symboles de débogage et est compressée en XZ.
+Module non signé, incompatible avec une politique imposant les signatures.
+Ne pas désactiver les protections. Les sources de l’hôte et le Nix Store
+contiennent la calibration locale. Ne jamais publier ces sorties.
+
+Only from the booted Linux 6.18.70 GEN 8 control on the reference Mac.
+The explicit candidate places a stripped, XZ-compressed driver in `updates/`
+and preserves the distribution driver in `kernel/`. The standalone lab build
+does not enable it. The module is unsigned. Do not disable signature enforcement.
+Keep the host and store outputs containing local calibration private.
+
+```sh
+host=$(bash scripts/prepare-gen8.sh /etc/nixos --btm) || exit 1
+nix build --no-update-lock-file --out-link "$host.system" \
+  "path:$host#nixosConfigurations.macbookpro143.config.system.build.toplevel"
+bash qualification/verify-btm.sh "$host.system"
+nix store diff-closures /run/booted-system "$host.system"
+```
+
+Sans `--btm`, le script conserve le profil GEN 8 standard. Les commandes
+ci-dessus ne modifient pas le démarrage. Avant toute installation autorisée,
+vérifier le maintien de la génération 8 et l’espace EFI. Après démarrage
+autorisé, comparer la note ELF `.note.gnu.build-id` du module résolu avec
+celle de `/sys/module/brcmfmac/notes/`. Tester cinq minutes sur chaque bande
+en vérifiant la fréquence, puis un S3 surveillé après accord. Conserver les
+événements tardifs. Au premier échec, arrêter les essais et sélectionner la
+génération 8 au prochain démarrage autorisé. Aucun rechargement à chaud.
+
+Omitting `--btm` keeps the standard GEN 8 profile. These commands do not change
+boot settings. Before any approved installation, check GEN 8 retention and EFI
+space. After an approved boot, match the resolved module’s ELF build ID against
+the running module’s sysfs note. Check frequency and test five minutes per band,
+then one separately approved supervised S3. Keep late events. On failure stop
+and select generation 8 at the next approved boot. Do not reload a live driver.
