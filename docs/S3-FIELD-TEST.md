@@ -226,3 +226,53 @@ timeouts were observed in this interval. A later scan found the original
 5 GHz BSSID again on channel 100. Its earlier absence from the cache was
 temporary. Its exact return time is unknown. A five-minute check can miss
 these late failures. Visibility alone does not establish a working 5 GHz link.
+
+## BCM43602 · Candidat de laboratoire / Lab candidate
+
+Sur le démarrage précédent, sept déconnexions ont été consignées après S3
+jusqu’à la dernière capture privée, y compris la fenêtre d’essai du profil.
+Le 5 GHz était redevenu visible mais son activation temporaire n’a pas abouti.
+Les 21 refus de transmission sont distincts des 24 statuts 16. Aucune
+expiration de commande msgbuf sur cette capture. Ces compteurs ne désignent
+pas la cause de toutes les coupures.
+
+The previous boot recorded seven disconnects after S3 through the last
+private capture, including the profile trial window. The 5 GHz radio was
+visible again but temporary activation failed. The 21 TX refusals are
+distinct from the 24 status 16 events. No msgbuf command timeout was
+recorded in this capture. These counters do not establish causality.
+
+```sh
+nix build --no-link --no-update-lock-file --print-out-paths path:.#brcmfmac-btm-lab
+```
+
+Le [patch](../packages/brcmfmac-btm.patch) étend le traitement des trames
+sortantes dans brcmf_p2p_send_action_frame du noyau épinglé. Le
+[filtre](../packages/mbp143-btm.h) limite le changement aux réponses WNM
+de transition BSS (catégorie 10, action 8) sur la station principale
+connectée au BSSID de destination, avec contrôle du modèle, de la puce
+et du bus PCI. Le chemin de transmission existant garde ses tentatives
+bornées et son retour d’état. Le pilote peut interrompre un scan en cours
+et attendre une réponse du firmware. Aucun paquet n’est injecté par le test.
+
+La [dérivation](../packages/brcmfmac-btm.nix) applique le patch sans fuzz,
+exécute les [tests C](../tests/btm.c) puis vérifie le nom et le vermagic.
+Elle produit uniquement `lab/brcmfmac.ko`, hors des profils système et de
+l’arborescence de chargement. Aucune installation, aucune modification du
+firmware. La transmission effective, la gestion des trames protégées par le
+firmware et la stabilité restent à vérifier avant toute adoption. Ne pas
+remplacer le pilote actif. Conserver la génération de référence pour le retour.
+
+The [patch](../packages/brcmfmac-btm.patch) extends the pinned kernel’s
+outgoing action frame handling. The [guard](../packages/mbp143-btm.h) allows
+only WNM BSS transition responses (category 10, action 8) from the connected
+primary station to its associated AP on the specified Mac, chip and PCI bus.
+It retains the existing bounded retries and TX status handling. This path
+can abort a scan and wait for firmware completion. Tests send no frames.
+
+The [build](../packages/brcmfmac-btm.nix) applies the patch with zero fuzz,
+runs [C tests](../tests/btm.c) and checks module identity and vermagic.
+It emits only `lab/brcmfmac.ko` outside module search paths and system
+profiles. No firmware changes. Actual transmission, protected management
+frame handling and stability require separate hardware qualification.
+Do not replace a live driver. Keep the reference generation for rollback.

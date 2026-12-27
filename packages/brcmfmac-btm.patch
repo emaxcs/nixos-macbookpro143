@@ -1,0 +1,23 @@
+--- a/p2p.c
++++ b/p2p.c
+@@ -3,4 +3,7 @@
+  * Copyright (c) 2012 Broadcom Corporation
+  */
++#include <linux/dmi.h>
++#include <linux/pci.h>
++#include <brcm_hw_ids.h>
+ #include <linux/slab.h>
+ #include <linux/netdevice.h>
+@@ -19,2 +22,4 @@
+ #include "cfg80211.h"
++#include "bus.h"
++#include "mbp143-btm.h"
+ #include "feature.h"
+@@ -1783,4 +1788,7 @@
+ 			goto exit;
+ 		}
++	} else if (mbp143_btm_response(ifp, p2p, af_params)) {
++		/* No peer search or follow-up listen. Keep firmware TX status. */
++		af_params->dwell_time = cpu_to_le32(P2P_AF_MIN_DWELL_TIME);
+ 	} else if (brcmf_p2p_is_p2p_action(action_frame->data,
+ 					   action_frame_len)) {
