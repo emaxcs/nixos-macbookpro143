@@ -17,7 +17,7 @@ while (($#)); do
     --wifi) wifi=true ;;
     --country) (($# >= 2)) || die "--country requires ISO alpha-2"; country=$2; shift ;;
     --nvram) (($# >= 2)) || die "--nvram requires local board file"; nvram=$2; shift ;;
-    --help) echo "bootstrap [--root /mnt] [--boot | --install] [--full | --candidate | --wifi] [--country FR] [--nvram FILE]"; exit 0 ;;
+    --help) echo "bootstrap [--root /mnt] [--boot | --install] [--full | --wifi] [--country FR] [--nvram FILE]"; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
   shift
@@ -47,7 +47,7 @@ cfg="${root%/}/etc/nixos"
 [[ ! -L $cfg ]] || die "configuration directory is a symlink; integrate manually"
 [[ ! -e $cfg/.git ]] || die "existing Git configuration: integrate the module manually"
 if $candidate; then
-  echo "WARNING: full experimental profile (Wi-Fi, T1, audio, NVMe); no hardware certification."
+  echo "WARNING: full profile (BCM43602, T1/SOCW, audio, NVMe, SXFP); no hardware certification."
   firmware=false
   for esp in "${root%/}/boot" "${root%/}/boot/efi" "${root%/}/efi"; do
     if [[ -f $esp/EFI/APPLE/EMBEDDEDOS/combined.memboot ]]; then firmware=true; fi
@@ -77,6 +77,11 @@ if $candidate; then
   sed -i -e 's/touchbar.enable = false;/touchbar.enable = true;/' \
     -e 's/audio.enable = false;/audio.enable = true;/' \
     -e 's/power.nvmeD3coldWorkaround = false;/power.nvmeD3coldWorkaround = true;/' "$tmp/mbp143.nix"
+fi
+if $candidate; then
+  [[ -f $MBP_SOURCE/modules/full.nix ]] || die "Missing full profile"
+  sed -i 's/mbp143.nixosModules.default/mbp143.nixosModules.full/' "$tmp/flake.nix"
+  grep -Fq 'mbp143.nixosModules.full' "$tmp/flake.nix"
 fi
 # Check all conflicts before writing any file; repeat with same profile is safe.
 files=(flake.nix mbp143.nix)

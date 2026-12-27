@@ -1,5 +1,5 @@
 {
-  description = "Experimental NixOS hardware profile for Apple MacBookPro14,3 (T1)";
+  description = "MacBookPro14,3 Linux drivers and NixOS profile for Wi-Fi, T1, audio and Thunderbolt";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/a70507a5bf7d2cf17e49402ec3da4471a4d2867d";
     touchbar-src = {
@@ -43,10 +43,6 @@
           })
           options
         ];
-      };
-      mkIso = candidate: nixpkgs.lib.nixosSystem {
-        inherit system;
-        modules = [ profile (import ./iso { inherit candidate; }) ];
       };
       baseline = testSystem {};
       candidate = testSystem {
@@ -120,6 +116,7 @@
       };
       templates.default = self.templates.official-install;
       nixosModules.default = profile;
+      nixosModules.full = { imports = [ profile ./modules/full.nix ]; };
       nixosModules.macbookpro143 = profile;
       packages.${system} = drivers // {
         brcmfmac-fem-lab = kp.callPackage ./packages/brcmfmac-btm.nix { fem = true; };
@@ -162,8 +159,6 @@
             ${builtins.readFile ./scripts/bootstrap.sh}
           '';
         };
-        iso-baseline = (mkIso false).config.system.build.isoImage;
-        iso-candidate = (mkIso true).config.system.build.isoImage;
         touchbar-lts612 = legacy.touchbar;
         cs8409-lts612 = legacy.cs8409;
         touchbar-stable73 = stable73.touchbar;
@@ -275,7 +270,7 @@
           cp -r ${./.} source
           chmod -R u+w source
           cd source
-          shellcheck scripts/*.sh portable/*.sh qualification/*.sh
+          shellcheck scripts/*.sh portable/*.sh qualification/*.sh offline/*.sh release/*.sh
           python3 -m unittest discover -s tests -v
           touch "$out"
         '';

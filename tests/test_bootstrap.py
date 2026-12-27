@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class Bootstrap(unittest.TestCase):
     def test_prepare_pinned_and_refuse_drift(self):
+        for mode in ('--wifi', '--full'):
+            with self.subTest(mode=mode):
+                self.check_profile(mode)
+
+    def check_profile(self, mode):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             cfg = root / 'etc/nixos'
@@ -25,14 +30,24 @@ class Bootstrap(unittest.TestCase):
             script = script.replace('[[ $root == / || $root == /mnt ]]', 'true')
             script = script.replace('nix flake lock "$flake"', 'true')
 
+            (source / 'modules').mkdir()
+            (source / 'modules/full.nix').write_text('{}')
+
             def prepare():
-                return subprocess.run(['bash', '-c', script, 'test', '--root', tmp],
+                return subprocess.run(['bash', '-c', script, 'test', '--root', tmp, mode],
                                       env=dict(os.environ, MBP_TEMPLATE=str(ROOT / 'templates/official-install'),
                                                MBP_SOURCE=str(source)), capture_output=True)
+            if mode == '--full':
+                self.assertNotEqual(prepare().returncode, 0)
+                esp = root / 'boot/EFI/APPLE/EMBEDDEDOS'
+                esp.mkdir(parents=True)
+                (esp / 'combined.memboot').touch()
             for _ in range(2):
                 run = prepare()
                 self.assertEqual(run.returncode, 0, run.stderr)
             self.assertIn('path:./mbp143-source', (cfg / 'flake.nix').read_text())
+            profile = 'full' if mode == '--full' else 'default'
+            self.assertIn('mbp143.nixosModules.' + profile, (cfg / 'flake.nix').read_text())
             (source / 'flake.lock').write_text('changed')
             self.assertNotEqual(prepare().returncode, 0)
             self.assertEqual((cfg / 'mbp143-source/flake.lock').read_text(), '{}')

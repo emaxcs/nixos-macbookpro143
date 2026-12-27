@@ -43,7 +43,7 @@ in {
         message = "Wi-Fi FWSUP workaround requires an audited kernel series."; }
       { assertion = !(cfg.audio.enable || cfg.touchbar.enable) ||
           builtins.elem (lib.versions.majorMinor kernel.version) [ "6.12" "6.18" ];
-        message = "v0.1 activation candidates only target Linux 6.12 or 6.18; newer kernels are build-only until hardware qualification."; }
+        message = "Module activation candidates only target Linux 6.12 or 6.18; newer kernels are build-only until hardware qualification."; }
     ];
     boot.kernelPackages = lib.mkDefault pkgs.linuxPackages;
     boot.initrd.kernelModules = [ "applespi" "spi_pxa2xx_platform" "intel_lpss_pci" ];
