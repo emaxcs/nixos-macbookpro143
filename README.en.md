@@ -40,5 +40,7 @@ The observed sleeps lasted about 3–4 seconds. Early automatic wake, long sleep
 ## Maintenance and recovery
 
 - [Non-Nix Kbuild](docs/PORTABLE.md) · [Driver design](docs/DRIVER-PORTING-FR-EN.md) · [Source archive](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-sources.tar.gz)
-- [Kernel support](docs/STATUS.md) · [Changes](CHANGELOG.md) · [Licensing](docs/AUDIT.md)
+- [Kernel support](docs/STATUS.md) · [Changes](CHANGELOG.md) · [Audit](docs/AUDIT.md)
 - [Diagnostics and rollback](docs/VALIDATION.md). On regression select the previous generation at boot, restore its configuration and lock, and retain the recovery generation.
+
+Original code is MIT. Driver changes use GPLv2 or ISC by file. The Broadcom firmware in the ZIP is proprietary. [Licensing](LICENSES.md)

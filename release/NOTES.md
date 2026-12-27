@@ -11,3 +11,5 @@
 - `SHA256SUMS` — vérifier avant utilisation / verify before use
 
 Aucune calibration personnelle ni firmware Apple inclus. No personal calibration or Apple firmware included.
+
+[Licences / Licensing](https://github.com/emaxcs/nixos-macbookpro143/blob/v0.2.0/LICENSES.md) · MIT, GPLv2, ISC. Firmware Broadcom propriétaire dans le ZIP / proprietary Broadcom firmware in the ZIP.

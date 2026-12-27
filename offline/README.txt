@@ -38,3 +38,8 @@ https://github.com/emaxcs/nixos-macbookpro143
 The kit is not a complete offline NixOS installation image or cache.
 If the Wi-Fi fix fails on the actual hardware, do not erase macOS.
 The driver changes are experimental; reboot restores normal state.
+
+Scripts and guides: see LICENSE (MIT).
+Firmware copyright (c) Broadcom Corporation. For the intended Broadcom
+hardware only. Read firmware/LICENCE.broadcom_bcm43xx before use or
+redistribution. The firmware is proprietary and must remain unmodified.

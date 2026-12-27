@@ -40,5 +40,7 @@ Pour un flake existant, importer `mbp143.nixosModules.full` une seule fois avec 
 ## Maintenir et revenir en arrière
 
 - [Compiler sur Linux sans Nix](docs/PORTABLE.md) · [Correctifs et architecture](docs/DRIVER-PORTING-FR-EN.md) · [Sources](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-sources.tar.gz)
-- [Compatibilité des noyaux](docs/STATUS.md) · [Journal des changements](CHANGELOG.md) · [Licences](docs/AUDIT.md)
+- [Compatibilité des noyaux](docs/STATUS.md) · [Journal des changements](CHANGELOG.md) · [Audit](docs/AUDIT.md)
 - [Diagnostic et retour arrière](docs/VALIDATION.md). En cas de régression, sélectionner la génération précédente au démarrage puis restaurer la configuration et son verrou. Ne pas supprimer la génération de secours.
+
+Code original sous MIT. Pilotes et correctifs sous GPLv2 ou ISC selon les fichiers. Le firmware Broadcom du ZIP est propriétaire. [Licences](LICENSES.md)
