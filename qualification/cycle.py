@@ -42,12 +42,23 @@ def pci(dev):
             'bound': (dev / 'driver').exists()}
 
 
+def radio_metrics(link):
+    """Keep only numeric values, never the network or access point identity."""
+    def value(pattern):
+        match = re.search(pattern, link or '', re.MULTILINE)
+        return float(match[1]) if match else None
+
+    return dict(frequency_mhz=value(r'^\s*freq:\s*(\d+(?:\.\d+)?)\s*(?:MHz)?\s*$'),
+                signal_dbm=value(r'^\s*signal:\s*(-?\d+(?:\.\d+)?)\s+dBm\s*$'))
+
+
 def wifi(dev, ping):
     result = dict(pci(dev), driver_ok=(dev / 'driver').resolve().name == 'brcmfmac',
                   upstream=pci(dev.resolve().parent), interface=False)
     for iface in (dev / 'net').glob('*'):
         routes = command('ip', '-j', '-4', 'route', 'show', 'default', 'dev', iface.name)
         gateway = next((r['gateway'] for r in json.loads(routes or '[]') if 'gateway' in r), None)
+        result.update(radio_metrics(command('iw', 'dev', iface.name, 'link')))
         result.update(interface=True, carrier=read(iface / 'carrier'),
                       operstate=read(iface / 'operstate'), route=bool(gateway) if routes else None,
                       gateway_reply=(command('ping', '-n', '-I', iface.name, '-c1', '-W2', gateway)

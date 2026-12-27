@@ -23,7 +23,7 @@ def summarize(lines):
 
     def phase(name, start):
         return dict(phase=name, start_s=start, connections=0, changed_bss=None,
-                    disconnects=0, local_reason3=0, assoc_status16=0,
+                    first_connection_s=None, disconnects=0, local_reason3=0, assoc_status16=0,
                     wnm_imminent=0, tx_btm_refused=0, query_timeouts=0,
                     reconnect_s=[], pending_disconnect=False)
 
@@ -43,8 +43,10 @@ def summarize(lines):
         match = CONNECTED.search(line)
         if match:
             bss = match[1].lower()
-            if not p["connections"] and last_bss:
-                p["changed_bss"] = bss != last_bss
+            if not p["connections"]:
+                p["first_connection_s"] = round(t - p["start_s"], 3)
+                if last_bss:
+                    p["changed_bss"] = bss != last_bss
             last_bss = bss
             p["connections"] += 1
             if lost is not None:

@@ -131,6 +131,7 @@
         thunderbolt-sxfp-latest = latest.thunderbolt-sxfp;
         qualify = pkgs.writeShellScriptBin "mbp143-qualify" ''
           export PYTHONPATH=${./scripts}
+          export PATH=${pkgs.iw}/bin:$PATH
           exec ${pkgs.python3}/bin/python3 ${./qualification/cycle.py} "$@"
         '';
         resume-summary = pkgs.writeShellScriptBin "resume-summary" ''

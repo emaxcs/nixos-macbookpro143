@@ -22,6 +22,8 @@ class WifiJournal(unittest.TestCase):
             f"[ 63.0] CTRL-EVENT-CONNECTED - Connection to {b} completed",
         ])
         self.assertEqual(boot["disconnects"], 1)
+        self.assertEqual(wake["first_connection_s"], 1)
+        self.assertEqual(again["first_connection_s"], 2)
         self.assertTrue(wake["changed_bss"])
         self.assertFalse(again["changed_bss"])
         self.assertEqual(wake["reconnect_s"], [44])
@@ -39,3 +41,4 @@ class WifiJournal(unittest.TestCase):
         self.assertTrue(p["pending_disconnect"])
         self.assertEqual(p["local_reason3"], 0)
         self.assertIsNone(p["changed_bss"])
+        self.assertIsNone(p["first_connection_s"])
