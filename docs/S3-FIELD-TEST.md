@@ -276,3 +276,16 @@ It emits only `lab/brcmfmac.ko` outside module search paths and system
 profiles. No firmware changes. Actual transmission, protected management
 frame handling and stability require separate hardware qualification.
 Do not replace a live driver. Keep the reference generation for rollback.
+
+### Témoin après redémarrage / Post-reboot control
+
+GEN 8, Linux 6.18.70, pilote d’origine. Cinq minutes sans veille, 61 relevés
+sur le BSSID initial à 5 500 MHz, 61 réponses de la passerelle. Aucune
+déconnexion, alerte WNM, erreur de statut 16 ou expiration de commande
+msgbuf relevée. Le candidat de laboratoire a compilé séparément, sans
+chargement. Ce résultat ne valide pas le 5 GHz après S3.
+
+GEN 8, Linux 6.18.70, stock driver. Five minutes without sleep, 61 samples on
+the initial 5,500 MHz BSSID and 61 gateway replies. No disconnect, WNM warning,
+status 16 failure or msgbuf command timeout observed. The lab candidate built
+separately and was never loaded. Post-S3 5 GHz operation remains unverified.
