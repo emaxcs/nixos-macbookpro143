@@ -13,6 +13,7 @@ fi
 cd thunderbolt
 patch --batch --forward --fuzz=0 -p1 < "$patchfile"
 cp "$header" mbp143-sxfp.h
+if [[ ${MBP143_PREPARE_ONLY:-0} == 1 ]]; then exit 0; fi
 make -C "$kbuild" M="$PWD" "$@" \
   CONFIG_USB4_DMA_TEST= CONFIG_USB4_STREAM= KCFLAGS=-Werror modules
 grep -aq 'SXFP completed' thunderbolt.ko

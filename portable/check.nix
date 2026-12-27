@@ -25,12 +25,13 @@ in pkgs.stdenv.mkDerivation {
     export LINUX_SRC=${kernel.src}
     export AUDIO_SRC=${inputs.audio-src}
     export T1_SRC=${inputs.touchbar-src}
-    export DRIVERS="audio t1 sxfp"
-    make ${pkgs.lib.escapeShellArgs kernelModuleMakeFlags} modules
+    export DRIVERS="audio t1 sxfp wifi"
+    make ${pkgs.lib.escapeShellArgs kernelModuleMakeFlags} modules WORKTREE="$PWD/patched"
+    test -s patched/brcmfmac/mbp143-fem.h
     export DESTDIR="$PWD/stage"
     mkdir stage
     make install
-    test "$(find stage -name '*.ko' | wc -l)" = 4
+    test "$(find stage -name '*.ko' | wc -l)" = 5
     if make install; then exit 1; fi
     make uninstall
     test -z "$(find stage -name '*.ko')"

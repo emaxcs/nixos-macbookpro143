@@ -48,6 +48,7 @@ else
 fi
 # Fail closed if upstream helper context changes.
 python3 "$adapters/adapt-cs8409-jack.py" "$jackHeader"
+if [[ ${MBP143_PREPARE_ONLY:-0} == 1 ]]; then exit 0; fi
 make -C "$kbuild" M="$PWD/build/hda" \
   "$@" \
   CFLAGS_MODULE="-DAPPLE_PINSENSE_FIXUP -DAPPLE_CODECS -DCONFIG_SND_HDA_RECONFIG=1 -Wno-unused-variable -Wno-unused-function" modules

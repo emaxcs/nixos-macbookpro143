@@ -37,3 +37,24 @@ make uninstall
 **FR** install et uninstall ne visent qu'un DESTDIR de préparation, sous lib/modules/$KVERSION/updates/mbp143. Conserver les sorties pour la comparaison avant retrait. Vérifier modules.builtin, les alias HID Apple et les paquets concurrents. Ne jamais écraser kernel/. Pour un paquet local, signer les .ko avec scripts/sign-file et une clé de confiance avant compression si Secure Boot l'exige. Conserver la clé hors dépôt. Après installation ou retrait autorisé via le gestionnaire de paquets, régénérer les index avec depmod -a pour la version visée, puis l'initramfs avec update-initramfs, dracut ou mkinitcpio selon la distribution. Vérifier modinfo -n, modprobe --show-depends et les modules embarqués avant redémarrage. Conserver un noyau de secours. Aucun firmware ou fichier NVRAM n'est requis pour construire.
 
 **EN** install and uninstall only stage files under the dedicated updates directory. Keep outputs for byte comparison. Check built-ins, Apple HID aliases and competing packages. Never overwrite distribution files. Sign modules with the kernel sign-file utility and a trusted private key before compression where required. Keep keys private. Following approved package installation or removal, run depmod for that release and regenerate its initramfs using the distribution tool above. Check resolution and initramfs contents, retain a fallback kernel and reboot only with approval. Remove the package and repeat those steps to restore stock drivers. Builds require no Apple firmware or calibration files.
+
+## Sources modifiables / Editable sources
+
+FR — Depuis la racine de l’archive source, définir KDIR et KVERSION comme ci-dessus. Pour obtenir le code corrigé avant compilation, choisir un dossier inexistant. Le paquet source contient les recettes, les références verrouillées et les [patches communs](../packages). Conserver le cache après le premier téléchargement pour reconstruire hors ligne.
+
+EN — From the unpacked project root, set KDIR and KVERSION as above. Choose a new directory for the patched sources. The archive contains recipes, pinned references and the shared patches. Keep the download cache for offline builds.
+
+```bash
+export DRIVERS="audio t1 wifi sxfp"
+make fetch
+export WORKTREE="$PWD/patched-$KVERSION"
+make prepare
+# After reviewing or editing the Wi-Fi driver
+make -C "$KDIR" M="$WORKTREE/brcmfmac" modules
+# Clean build of all five modules from the original pins
+make modules WORKTREE="$PWD/rebuild-$KVERSION"
+```
+
+FR — Pour isoler le Wi-Fi, sélectionner seulement `DRIVERS=wifi`. [wifi.sh](../portable/wifi.sh) exige brcmfmac modulaire et PCIe, applique BTM puis FEM sans fuzz. Le module produit porte le nom du pilote standard. Ne pas installer les autres modules émis par Kbuild. Comparer les sources préparées à une copie propre et reporter les modifications dans les patches avant de relancer la matrice.
+
+EN — Use `DRIVERS=wifi` for Wi-Fi alone. The shared helper requires modular brcmfmac with PCIe and applies BTM then FEM without fuzz. Only package brcmfmac.ko from this subtree. Diff the edited sources against a clean preparation and update the shared patches before rerunning the matrix. A new `make modules` starts from the pins and will not pick up local edits.
