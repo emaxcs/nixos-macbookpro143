@@ -208,3 +208,21 @@ invalide le test de la bande de départ. / Check whether another device sees
 the same network on 5 GHz at the same time. Verify the actual frequency on
 the Mac before timing five minutes per band. Track link, WNM, disconnects
 and gateway replies. A band change invalidates the starting band’s trial.
+
+### Suivi tardif du même essai / Late events in the same trial
+
+La première alerte WNM survient 907 s après la connexion en 2,4 GHz.
+À +932 et +946 s, deux coupures durent 2,87 et 2,76 s. Les deux reconnexions
+utilisent la même radio 2,4 GHz. Cinq alertes, cinq refus TX, aucune expiration
+de commande msgbuf sur cet intervalle. Un nouveau balayage après les coupures
+retrouve le BSSID initial à 5 500 MHz (canal 100). Son absence du cache était
+temporaire. Le moment exact de sa réapparition reste inconnu. Sa visibilité
+ne valide ni l’association ni la stabilité après reprise.
+
+The first WNM warning occurred 907 s after connecting on 2.4 GHz.
+Two drops at +932 and +946 s lasted 2.87 and 2.76 s. Both reconnects used
+the same 2.4 GHz radio. Five warnings, five TX refusals and no msgbuf command
+timeouts were observed in this interval. A later scan found the original
+5 GHz BSSID again on channel 100. Its earlier absence from the cache was
+temporary. Its exact return time is unknown. A five-minute check can miss
+these late failures. Visibility alone does not establish a working 5 GHz link.
