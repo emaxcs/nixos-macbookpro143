@@ -1,13 +1,13 @@
 # Qualification matérielle / Hardware evidence
 
-État au 27 décembre 2026. GEN 7 est le témoin. Premier cycle GEN 8 interrompu après constat de coupures Wi-Fi. / GEN 7 is the control. GEN 8 testing stopped after Wi-Fi drops following one cycle.
+MacBookPro14,3, Linux 6.18.70. [Mesures Wi-Fi / Wi-Fi evidence](S3-FIELD-TEST.md).
 
 | Matériel / feature | Preuve et limite / evidence and limit |
 |---|---|
-| Démarrage / boot | GEN 7 observée / observed. GEN 8 démarrée / booted |
+| Démarrage / boot | Démarrage avec pilote FEM confirmé / boot with FEM driver confirmed |
 | Installation | Template évalué, bootstrap simulé / evaluated template, simulated bootstrap. Installation neuve à refaire / fresh install pending |
 | Wi-Fi au démarrage / boot | BCM43602 D0, pilote, lien, route et NVRAM vérifiés / verified |
-| Wi-Fi après veille / resume | [GEN 8](S3-FIELD-TEST.md) coupures après S3, sans délai de commande / disconnects without command timeouts |
+| Wi-Fi après veille / resume | 3 × 5 GHz, 1 × 2,4 GHz réussis sur veilles courtes / short resumes passed. Durée prolongée inconnue / long sleep unknown |
 | Bluetooth | Activé, non qualifié / enabled, untested |
 | Haut-parleurs / speakers | GEN 7 après S3 confirmé / confirmed. Cycles répétés ouverts / repetition pending |
 | Microphone | GEN 7 après S3 confirmé / confirmed. Refaire en capture continue / retest held capture |

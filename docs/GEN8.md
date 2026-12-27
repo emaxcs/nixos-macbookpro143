@@ -1,8 +1,10 @@
-# GEN 7 → GEN 8 · MacBookPro14,3
+# Historique GEN 7 à 9 / Historical lab profiles
+
+Pour une nouvelle installation, utiliser [le guide actuel](OFFLINE.md). For new installations, use the [current guide](OFFLINE.en.md).
 
 ## Français
 
-GEN 7 désigne ici le témoin local sous Linux 6.18.70. GEN 8 désigne le protocole candidat. Le numéro attribué par NixOS dépend des générations existantes. La version Git du projet est indépendante. L'archive publique v0.1.0-alpha.1 est un ancien kit Wi-Fi. Son ZIP et sa somme publiée ont été vérifiés le 27 décembre 2026. Ses guides et son code précèdent ces correctifs.
+GEN 7 désigne ici le témoin local sous Linux 6.18.70. GEN 8 désigne le protocole candidat. Le numéro attribué par NixOS dépend des générations existantes. La version Git du projet est indépendante. L'archive publique v0.1.0-alpha.1 est un ancien kit Wi-Fi. Cette archive historique n’est plus distribuée. Ses guides et son code précèdent ces correctifs.
 
 Les deux anciens hôtes évalués produisent le même système GEN 7. Leurs flake et lock pointent sur l'alpha. Deux surcharges locales remplacent les paquets T1 et audio, une troisième recette ajoute SXFP. Le patch HID est déjà identique à celui de main. Un autre nom de dossier ne suffit donc pas. Le nouveau profil importe l'arbre Git archivé, garde les entrées de la machine, active explicitement SXFP déjà présent et ajoute SOCW. La récupération audio est celle du module pour le noyau sélectionné.
 
@@ -10,7 +12,7 @@ Le bootstrap d'une installation neuve copie désormais le projet utilisé dans `
 
 ## English
 
-GEN 7 is the local Linux 6.18.70 control. GEN 8 names the proposed trial. NixOS assigns the actual generation number independently of the project release. The v0.1.0-alpha.1 rescue ZIP predates this work. Its published checksum matched on 27 December 2026.
+GEN 7 is the local Linux 6.18.70 control. GEN 8 names the proposed trial. NixOS assigns the actual generation number independently of the project release. The v0.1.0-alpha.1 rescue ZIP predates this work. That historical archive is no longer distributed.
 
 Both old hosts evaluate to the same GEN 7 system. They pin the alpha archive and override audio and T1 locally, adding a separate SXFP recipe. The HID patch already matches main. The new host consumes a committed snapshot with the selected kernel's audio recovery, retains SXFP and adds SOCW. Fresh bootstrap copies the selected tree into the adjacent `mbp143-source` directory. Keep that tree, its Git revision and the dependency lock together. Review and replace the snapshot explicitly when upgrading. Updating the lock alone leaves local code unchanged.
 

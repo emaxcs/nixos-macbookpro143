@@ -290,4 +290,4 @@ Never publish serial numbers, MAC addresses, Wi-Fi NVRAM, Apple firmware, keys, 
 - [Essais S3](S3-FIELD-TEST.md)
 - [État des validations](STATUS.md)
 - [CI GitHub](https://github.com/emaxcs/nixos-macbookpro143/actions)
-- [Pull Request Gen 8](https://github.com/emaxcs/nixos-macbookpro143/pull/2)
+- [Journal de qualification / Qualification log](S3-FIELD-TEST.md)

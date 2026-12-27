@@ -76,7 +76,7 @@ Si le contrôleur est inaccessible, le chemin suivant peut expliquer les avertis
 
 Le système démarré présente deux domaines Thunderbolt. Chacun possède un pont amont Intel 8086:1578, une interface hôte 8086:15d2 et un xHCI 8086:15d4. Les deux liens racine sont revenus à 8 GT/s ×4 après redémarrage. Chaque interface hôte a un nœud ACPI NHI0. Cela ne prouve ni la présence de la méthode SXFP ni la cause exacte de la perte des liens après S3.
 
-La [proposition v4 de Francisco Beltrán Millalén](https://lore.kernel.org/r/20261103115104.13845-1-fbeltranmillalen@gmail.com) cible ce modèle. Son auteur rapporte des essais sur 6.18.49. Notre adaptation n’a pas été testée physiquement. La [discussion de revue](https://lore-kernel.gnuweeb.org/linux-usb/db829221-b918-4186-9600-d4198c637891%40mailbox.org/T/) signale notamment un risque de concurrence avec xHCI. Le [correctif alternatif de sauvegarde PCI](https://github.com/orospakr/linux-apple-alpine-ridge-suspend/tree/155ffe3a4a963bc8d84df72fa53f14eb16ea9a60) a été étudié séparément. Son module détache un pilote et s’arrête au premier pont. Il n’est pas utilisé.
+La proposition v4 de Francisco Beltrán Millalén (linux-usb, 2026-11-03) cible ce modèle. Son auteur rapporte des essais sur 6.18.49. Notre adaptation n’a pas été testée physiquement. La [discussion de revue](https://lore-kernel.gnuweeb.org/linux-usb/db829221-b918-4186-9600-d4198c637891%40mailbox.org/T/) signale notamment un risque de concurrence avec xHCI. Le [correctif alternatif de sauvegarde PCI](https://github.com/orospakr/linux-apple-alpine-ridge-suspend/tree/155ffe3a4a963bc8d84df72fa53f14eb16ea9a60) a été étudié séparément. Son module détache un pilote et s’arrête au premier pont. Il n’est pas utilisé.
 
 La variante remplace uniquement le module thunderbolt. Elle crée un lien d’ordonnancement de veille entre le xHCI intégré et son NHI sur le même commutateur, sans adresses de bus fixes. Elle intervient dans le gestionnaire logiciel sous le verrou du domaine, avant arrêt du canal. Le traitement exige un MacBookPro14,3, la topologie prévue, la méthode SXFP, une veille MEM via firmware et la fin de la phase noirq du xHCI. Elle vérifie que le bit 26 de CS_20 est effacé avant SXFP(0). Un échec de lecture, d’écriture ou de vérification empêche l’appel. Le paramètre de protection iBridge SOCW reste inchangé.
 
@@ -404,3 +404,29 @@ Sleep lasted 3.41 s. Same 5 GHz BSSID at +4.22 s, gateway at +5.04 s,
 msgbuf timeout, status 16, WARN or Oops. One GPIO loss and one USB reset.
 HID and audio present, physical checks pending. Remaining checks include 2.4 GHz resume,
 longer sleep and cycle three. Limit subsequent measurements to three minutes.
+
+GEN 10, cycles 2 et 3 sur 5 500 MHz. Veilles de 2,87 et 4,07 s, association
+en 4,19 et 4,25 s, passerelle à +5,04 s dans les deux cas. Chaque cycle
+compte 22/22 réponses, une restauration FEM, aucun délai msgbuf ni déconnexion.
+Le blocage du troisième réveil GEN 9 ne s’est pas reproduit dans cette série
+courte. Une perte GPIO et un reset USB par cycle.
+
+GEN 10, cycles 2 and 3 at 5,500 MHz. Sleeps lasted 2.87 and 4.07 s, association
+took 4.19 and 4.25 s, gateway reachable after 5.04 s both times. Each cycle
+had 22/22 replies, one FEM restoration, no msgbuf timeout or disconnect.
+The GEN 9 third-wake stall did not recur in this short run. One GPIO loss
+and one USB reset per cycle.
+
+GEN 10, cycle 4 avec profil temporaire fixé à 2 412 MHz. Veille de 2,97 s,
+FEM restauré, même radio à +4,06 s. Trois sondes sans réponse pendant la
+reconnexion, puis 24/24 réponses de +6,16 à +53,90 s. Aucune déconnexion,
+erreur de statut 16, alerte WNM ou expiration msgbuf pendant la mesure.
+Profil temporaire supprimé, profil initial à 5 500 MHz avec passerelle joignable.
+Un seul cycle court sur cette bande, sans validation de longue durée.
+
+GEN 10, cycle 4 pinned to 2,412 MHz for the trial. Sleep lasted 2.97 s.
+FEM restored, same radio at +4.06 s. Three unanswered probes during recovery,
+then 24/24 replies from +6.16 to +53.90 s. No disconnect, status 16, WNM alert
+or msgbuf timeout during measurement. Temporary profile removed. Original
+profile restored at 5,500 MHz with gateway reachable. One short cycle on
+this band does not establish long-term stability.

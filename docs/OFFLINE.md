@@ -1,26 +1,32 @@
 # Installation officielle NixOS — MacBookPro14,3 (2017, 15 pouces)
 
-Le kit public alpha.1 précède GEN 7 et GEN 8. Le bootstrap actuel copie le projet sélectionné dans mbp143-source. Conserver ce dossier avec le lock de l’hôte. --full exclut SOCW et SXFP.
+Utiliser l’installateur officiel et conserver le projet local avec le verrou de l’hôte. Le profil complet inclut SOCW, SXFP et BCM43602 BTM/FEM.
 
 [English](https://github.com/emaxcs/nixos-macbookpro143/blob/main/docs/OFFLINE.en.md)
 
-**Statut : candidat, aucune validation radio réelle à ce stade.**
+**Quatre reprises Wi-Fi courtes réussies sur la machine de référence. Une installation neuve reste à qualifier.**
 Le parcours recommandé restaure le Wi-Fi depuis la session live officielle,
 car l'installation standard peut nécessiter le réseau avant le premier boot.
 Il ne s'agit pas d'une ISO modifiée ou d'une fermeture complète du store Nix.
 
 ## 1. Préparation depuis macOS
 
+**Préparation automatique sur macOS.** Télécharger [prepare-macos.sh](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/prepare-macos.sh) et SHA256SUMS dans un dossier vide. Lire le script, le vérifier, puis le lancer sans sudo. Il télécharge et vérifie le kit. Ajouter `--source /chemin/prive/carte.txt` uniquement pour une calibration locale adaptée. Copier le dossier mbp143 sur la clé de données. Si cette étape réussit, ignorer l’extraction manuelle.
+
+```bash
+grep '  prepare-macos.sh$' SHA256SUMS | shasum -a 256 -c - && bash prepare-macos.sh
+```
+
 - [ISO graphique NixOS officielle x86_64](https://nixos.org/download/).
-- [Télécharger directement le ZIP Wi-Fi](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.1.0-alpha.1/mbp143-offline-wifi.zip).
-- [Télécharger SHA256SUMS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.1.0-alpha.1/SHA256SUMS).
+- [Télécharger directement le ZIP Wi-Fi](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-offline-wifi.zip).
+- [Télécharger SHA256SUMS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/SHA256SUMS).
 - [Toutes les versions](https://github.com/emaxcs/nixos-macbookpro143/releases).
 
 Le profil cible NixOS 26.11 verrouillé, noyau 6.18 LTS. Télécharger le ZIP et le fichier de contrôle dans le même dossier puis vérifier sur macOS :
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c SHA256SUMS
+grep '  mbp143-offline-wifi.zip$' SHA256SUMS | shasum -a 256 -c -
 unzip mbp143-offline-wifi.zip -d mbp143
 ```
 
@@ -110,7 +116,7 @@ Dans un terminal ouvert dans le dossier USB, sur la configuration officielle non
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
   -- --full --country FR --nvram "$NVRAM" --boot
 ```
 
@@ -149,7 +155,7 @@ Dans le dossier de la clé USB :
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
   -- --root /mnt --full --country FR --nvram "$NVRAM"
 sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143
@@ -168,9 +174,9 @@ Omettre l'affectation et l'option NVRAM si inutiles. Le bootstrap prépare seule
 | Clavier / Trackpad | applespi dans initrd, libinput | Touches, gestes, reprise |
 | Énergie / Veille | SMC natif, contournement NVMe ciblé ; s2idle non forcé | Température, batterie, capot, veille répétée ; non résolue globalement |
 | SSD / NVMe | NVMe natif et D3cold désactivé sur le contrôleur Apple uniquement | Boot, lecture/écriture, reprise, absence de gel |
-| Webcam / Thunderbolt | UVC et Thunderbolt natifs, configuration USB T1 ; pas de désactivation PCI globale | Caméra, ports, périphériques externes, reprise |
+| Webcam / Thunderbolt | UVC et Thunderbolt avec SXFP, configuration USB T1 ; pas de désactivation PCI globale | Caméra, ports, périphériques externes, reprise |
 
-Le profil complet est expérimental. Aucun essai physique n'a encore été réalisé. Remplacer `--full` par `--wifi` pour activer uniquement le candidat réseau ; omettre les deux pour le profil de base. Si le profil Wi-Fi seul a déjà été installé, modifier /etc/nixos/mbp143.nix manuellement : activer touchbar.enable, audio.enable et power.nvmeD3coldWorkaround après avoir vérifié le firmware préservé, garder experimentalAcknowledged à true, puis construire et préparer la génération comme indiqué ci-dessous.
+Le profil complet est réservé au modèle indiqué. Pour le secours seul, choisir `--wifi` (pilote standard avec contournement WPA). Pour migrer depuis un flake existant, comparer les options puis importer `mbp143.nixosModules.full` à la place du module par défaut. Ne pas conserver d’options contradictoires. Le pilote radio externe requiert un noyau acceptant les modules non signés. Ne pas désactiver les protections.
 
 Le fichier privé est copié en /etc/nixos/mbp143-wifi.nvram et entre dans le store lisible localement. Ne jamais le commiter ni le publier dans un cache public.
 

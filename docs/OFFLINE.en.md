@@ -1,25 +1,31 @@
 # Install official NixOS on the 2017 MacBook Pro 15" (MacBookPro14,3)
 
-The public alpha.1 kit predates GEN 7 and GEN 8. Current bootstrap copies the selected tree into mbp143-source. Keep that directory with the host lock. --full excludes SOCW and SXFP.
+Use the official installer and keep the project snapshot next to the host lock. The complete profile includes SOCW, SXFP and BCM43602 BTM/FEM.
 
 [Français](https://github.com/emaxcs/nixos-macbookpro143/blob/main/docs/OFFLINE.md)
 
-**Alpha, not hardware-certified.** The USB kit only restores the network temporarily. The full declarative profile is applied online during or after installation. No Ethernet dock is required if the Wi-Fi rescue works. Test on an external drive first; do not erase your only working macOS installation.
+**Four short Wi-Fi resumes passed on the reference machine. A fresh installation still needs physical testing.** The USB kit only restores the network temporarily. The full declarative profile is applied online during or after installation. No Ethernet dock is required if the Wi-Fi rescue works. Test on an external drive first; do not erase your only working macOS installation.
 
 ## 1. Download on macOS (before going offline)
 
+**Automated macOS preparation.** Download [prepare-macos.sh](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/prepare-macos.sh) and SHA256SUMS to a new directory. Inspect the script, verify it, then run it without sudo. It downloads and checks the USB kit. Add `--source /path/to/board.txt` only for matching local calibration. Copy the resulting mbp143 folder to a separate data drive. Skip manual ZIP extraction if this succeeds.
+
+```bash
+grep '  prepare-macos.sh$' SHA256SUMS | shasum -a 256 -c - && bash prepare-macos.sh
+```
+
 - [Official graphical NixOS x86_64 ISO](https://nixos.org/download/).
-- [Offline Wi-Fi ZIP (direct download)](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.1.0-alpha.1/mbp143-offline-wifi.zip).
-- [ZIP SHA256SUMS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.1.0-alpha.1/SHA256SUMS).
+- [Offline Wi-Fi ZIP (direct download)](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-offline-wifi.zip).
+- [ZIP SHA256SUMS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/SHA256SUMS).
 - [All releases](https://github.com/emaxcs/nixos-macbookpro143/releases).
 
-The alpha release targets the pinned NixOS 26.11 and Linux 6.18 LTS. The ZIP is not a full offline NixOS installation cache. Have two USB drives (installer + data), a USB-C adapter, and preferably an external keyboard. With one drive, a separate readable data partition is needed; do not flash an ISO over your data.
+This release targets the pinned NixOS 26.11 and Linux 6.18 LTS. The ZIP is not a full offline NixOS installation cache. Have two USB drives (installer + data), a USB-C adapter, and preferably an external keyboard. With one drive, a separate readable data partition is needed; do not flash an ISO over your data.
 
 Download the ZIP and checksum into the same folder and run on macOS:
 
 ```bash
 cd ~/Downloads
-shasum -a 256 -c SHA256SUMS
+grep '  mbp143-offline-wifi.zip$' SHA256SUMS | shasum -a 256 -c -
 unzip mbp143-offline-wifi.zip -d mbp143
 ```
 
@@ -69,7 +75,7 @@ Complete the official installer normally (prefer external test disk). Keep Apple
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
   -- --full --country FR --nvram "$NVRAM" --boot
 ```
 
@@ -108,7 +114,7 @@ From the USB folder:
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
   -- --root /mnt --full --country FR --nvram "$NVRAM"
 sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143
@@ -127,9 +133,9 @@ Omit the assignment and NVRAM option if unnecessary. The first command prepares,
 | Keyboard / trackpad | Native applespi initrd, libinput | Keyboard, gestures, wake |
 | Power / sleep | Native SMC; targeted NVMe workaround; s2idle not forced | Temperature, battery, lid, repeated suspend; not solved globally |
 | SSD / NVMe | Native NVMe + Apple-only D3cold workaround | Boot, read/write, wake, no freezes |
-| Webcam / Thunderbolt | Native UVC and Thunderbolt, T1 USB configuration; no broad PCI disabling | Camera, ports, external devices and wake |
+| Webcam / Thunderbolt | UVC and Thunderbolt with SXFP, T1 USB configuration; no broad PCI disabling | Camera, ports, external devices and wake |
 
-The full profile is deliberately experimental. No physical test has been completed. Use `--wifi` instead of `--full` for the network-only candidate; omit both for baseline. To upgrade an existing Wi-Fi-only configuration, edit /etc/nixos/mbp143.nix, setting touchbar.enable, audio.enable and power.nvmeD3coldWorkaround to true only after checking preserved firmware, then build and stage as below. Keep experimentalAcknowledged true.
+Use `--wifi` for the stock Wi-Fi driver with the WPA workaround. For an existing flake, review the options and replace the default module with `mbp143.nixosModules.full`. Remove conflicting settings. The external radio module requires a kernel accepting unsigned modules. Do not disable security controls.
 
 ## 6. First boot checks, then updates and rollback
 
