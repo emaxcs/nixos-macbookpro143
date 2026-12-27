@@ -92,14 +92,14 @@ does not enable it. The module is unsigned. Do not disable signature enforcement
 Keep the host and store outputs containing local calibration private.
 
 ```sh
-host=$(bash scripts/prepare-gen8.sh /etc/nixos --btm) || exit 1
+host=$(bash qualification/prepare-btm.sh /etc/nixos) || exit 1
 nix build --no-update-lock-file --out-link "$host.system" \
   "path:$host#nixosConfigurations.macbookpro143.config.system.build.toplevel"
 bash qualification/verify-btm.sh "$host.system"
 nix store diff-closures /run/booted-system "$host.system"
 ```
 
-Sans `--btm`, le script conserve le profil GEN 8 standard. Les commandes
+Le script `scripts/prepare-gen8.sh` seul conserve le profil GEN 8 standard. Les commandes
 ci-dessus ne modifient pas le démarrage. Avant toute installation autorisée,
 vérifier le maintien de la génération 8 et l’espace EFI. Après démarrage
 autorisé, comparer la note ELF `.note.gnu.build-id` du module résolu avec
@@ -108,7 +108,7 @@ en vérifiant la fréquence, puis un S3 surveillé après accord. Conserver les
 événements tardifs. Au premier échec, arrêter les essais et sélectionner la
 génération 8 au prochain démarrage autorisé. Aucun rechargement à chaud.
 
-Omitting `--btm` keeps the standard GEN 8 profile. These commands do not change
+Running `scripts/prepare-gen8.sh` alone keeps the standard GEN 8 profile. These commands do not change
 boot settings. Before any approved installation, check GEN 8 retention and EFI
 space. After an approved boot, match the resolved module’s ELF build ID against
 the running module’s sysfs note. Check frequency and test five minutes per band,
