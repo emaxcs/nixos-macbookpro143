@@ -67,4 +67,4 @@ The state file contains a private boot identifier. Null indicates missing eviden
 
 | Cycle | AC / BAT | Durée / time | SOCW | OLED / Fn / touch | HP / mic / jack | Wi-Fi / LAN | PCI / USB / TB | WARN / Oops | Décision / decision |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | — | — | — | — | — | — | — | — | En attente / pending |
+| 1 | — | ~3 s S3 | 1 + 1 | OK global | audio OK, mic/jack — | LAN +60 s, perte / loss +90 s | 2 xHCI reinit | 0 / 0 | [Arrêt / stop](S3-FIELD-TEST.md) |

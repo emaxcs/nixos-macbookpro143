@@ -5,7 +5,7 @@
 | Linux | Patch sans fuzz / no fuzz | Nix T1, CS8409 ± GPIO, SXFP | Make, vermagic, DESTDIR | Machine |
 |---|---|---|---|---|
 | 6.12.123 | OK | OK | OK | Non testée / untested |
-| 6.18.70 | OK | OK | OK | GEN 7 partielle / partial. GEN 8 en attente / pending |
+| 6.18.70 | OK | OK | OK | GEN 7 partielle / partial. GEN 8 démarrée / booted |
 | 7.3.10 | OK | OK | OK | Compilation seule / build only |
 | 7.4.0 | OK | OK | OK | Compilation seule / build only |
 

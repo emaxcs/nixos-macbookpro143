@@ -116,3 +116,67 @@ Le lien Wi-Fi est actif. iBridge a subi un reset USB et le pilote T1 a journalis
 Both SXFP calls completed. No D3cold transition errors, Thunderbolt ESHUTDOWN, xHCI removals, Wi-Fi command timeouts or Oops were detected. Both xHCIs reported USBSTS 0x401 and reinitialization. Both root links returned at 8 GT/s ×4. No external USB transfer was tested. The external_xhci_reinitialized counter tracks distinct controllers reporting reinitialization separately from removals.
 
 Wi-Fi link up. iBridge reset, both T1 sleep messages present and appletb still registered. PipeWire selected the unmuted internal analog sink. Generation 5 used standard CS8409. The next comparison keeps T1 and Thunderbolt unchanged and adds guarded GPIO recovery only, subject to separate approval. No live HID reattach.
+
+## GEN 8 · BCM43602 · Linux 6.18.70
+
+Un cycle deep. Touch Bar et audio fonctionnels au réveil selon le testeur.
+Volume très faible aux deux premiers crans au démarrage. Aucun réglage de gain modifié.
+Le même réseau a été rejoint sur un autre BSSID après la veille. Cela peut correspondre
+à deux radios du même équipement. La fréquence du second reste inconnue.
+
+One deep cycle. The tester confirmed working audio and Touch Bar after wake.
+Very low volume at the first two steps at boot. No gain changes.
+The same network was rejoined on a different BSSID, possibly another radio on
+the same device. The second frequency is unknown.
+
+| Après réveil / after wake | Export avant redémarrage / saved capture | Journal complet / full boot |
+|---|---:|---:|
+| Déconnexions locales motif 3 / local disconnects reason 3 | 10 | 11 |
+| Reconnexions / reconnections | 10 | 10 |
+| Statut / status 16 | 22 | 23 |
+| WNM Disassociation Imminent | 32 | 38 |
+| Réponses BTM refusées par le pilote / driver TX refusals | 32 | 38 |
+| brcmf_msgbuf_query_dcmd timeout | 0 | 0 |
+
+Les dix reconnexions prennent 44 à 69 s. La dernière coupure est encore ouverte
+à l'arrêt. Chaque alerte précède un refus de 1 à 62 ms. Dans Linux 6.18.70,
+brcmf_p2p_send_action_frame (p2p.c) retourne false avant émission pour la
+catégorie 10, action 8. cfg80211.c remonte un échec de transmission. Le chemin
+brcmf_bss_connect_done peut produire lui-même le statut 16. Ni un refus explicite
+du routeur ni la cause des coupures ne sont démontrés. Les 58 délais de commande
+de l'ancienne campagne constituent un autre symptôme.
+
+Ten reconnects took 44–69 s. The last outage was still open at shutdown.
+Each warning preceded a refusal by 1–62 ms. Linux 6.18.70 rejects the
+[BTM response](https://w1.fi/wpa_supplicant/devel/ieee802__11__defs_8h_source.html)
+in brcmf_p2p_send_action_frame before transmission. cfg80211.c reports TX
+failure and its separate connection completion path can synthesize status 16.
+Neither explicit AP rejection nor causation is proven. Earlier command timeouts
+are a separate symptom.
+
+### Reproduction locale / local replay
+
+Depuis la racine, un démarrage et une seule interface Wi-Fi par analyse.
+Remplacer -1 par 0 pour le démarrage courant. Conserver les journaux bruts hors Git.
+La déconnexion préparatoire appartient à la phase précédente. Une absence de
+messages peut aussi refléter un journal incomplet.
+
+Run from the root with one boot and one wireless interface per analysis.
+Use 0 for the current boot. Keep raw logs private. The pre-sleep disconnect
+belongs to the preceding phase. Missing records can also indicate incomplete logs.
+
+```sh
+journalctl -b -1 -q -o short-monotonic --no-pager _TRANSPORT=kernel + _SYSTEMD_UNIT=wpa_supplicant.service | python3 qualification/wifi.py
+```
+
+Prochain essai autorisé séparément, limiter temporairement un profil de test
+au BSSID initial, sans modifier la puissance, le pilote ou le routeur.
+Vérifier le BSSID effectif avant et après un seul S3 surveillé. Observer 15 min,
+suivre la passerelle locale, arrêter à la première perte et revenir au profil initial.
+Une réussite ne distinguera pas à elle seule l'effet de la radio et celui de l'itinérance.
+
+With separate approval, temporarily constrain a test profile to the initial BSSID.
+Keep power settings, driver and router unchanged. Verify the actual BSSID before
+and after one supervised S3. Monitor the gateway for 15 minutes, stop on the first
+loss and restore the original profile. Success alone cannot isolate radio selection
+from roaming behaviour.

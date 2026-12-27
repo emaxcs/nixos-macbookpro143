@@ -1,18 +1,18 @@
 # Qualification matérielle / Hardware evidence
 
-État au 27 décembre 2026. GEN 7 est le témoin. Aucune validation physique de la nouvelle automatisation GEN 8. / GEN 7 is the control. The new automated GEN 8 path has not been physically tested.
+État au 27 décembre 2026. GEN 7 est le témoin. Premier cycle GEN 8 interrompu après constat de coupures Wi-Fi. / GEN 7 is the control. GEN 8 testing stopped after Wi-Fi drops following one cycle.
 
 | Matériel / feature | Preuve et limite / evidence and limit |
 |---|---|
-| Démarrage / boot | GEN 7 observée / observed. GEN 8 en attente / pending |
+| Démarrage / boot | GEN 7 observée / observed. GEN 8 démarrée / booted |
 | Installation | Template évalué, bootstrap simulé / evaluated template, simulated bootstrap. Installation neuve à refaire / fresh install pending |
 | Wi-Fi au démarrage / boot | BCM43602 D0, pilote, lien, route et NVRAM vérifiés / verified |
-| Wi-Fi après veille / resume | Échec intermittent, commandes sans réponse / intermittent command timeouts |
+| Wi-Fi après veille / resume | [GEN 8](S3-FIELD-TEST.md) coupures après S3, sans délai de commande / disconnects without command timeouts |
 | Bluetooth | Activé, non qualifié / enabled, untested |
 | Haut-parleurs / speakers | GEN 7 après S3 confirmé / confirmed. Cycles répétés ouverts / repetition pending |
 | Microphone | GEN 7 après S3 confirmé / confirmed. Refaire en capture continue / retest held capture |
 | Casque / headphones | Insertion, retrait, micro et routage à tester / jack and routing untested |
-| Touch Bar | OLED, tactile, Fn réussis avec SOCW manuel, perte sur autres essais / manual success, failures elsewhere |
+| Touch Bar | GEN 8 fonctionnelle après un réveil / working after one wake, repetition pending |
 | Touch ID | Hors périmètre du pilote / unsupported by these drivers |
 | T1 | USB 05ac:8600 et interfaces HID observés / observed. Reprise irrégulière / inconsistent resume |
 | Clavier / keyboard | Fonctionnement initial rapporté / boot reported. FR, Fn et réveil à répéter / repeat layout and wake tests |
