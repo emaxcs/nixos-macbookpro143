@@ -383,3 +383,24 @@ Hardware pending. After approval check the loaded build ID and the
 logs for five minutes per band. Stop at first failure, keep GEN 9 and GEN 8
 for rollback. The firmware counter counts preinit messages, including those
 before suspend exit. Zero may reflect hot resume or incomplete evidence.
+
+### GEN 10 · Premier cycle sur batterie / First battery cycle
+
+Linux 6.18.70, identité ELF vérifiée. FEM déjà actif au démarrage, restauré
+au réveil. Avant S3, 61/61 réponses en 2,4 GHz (médiane −90 dBm), puis
+61/61 à 5 500 MHz (−51 dBm) après rapprochement et transition spontanée.
+Veille de 3,41 s. Même BSSID 5 GHz à +4,22 s, passerelle à +5,04 s,
+35/35 réponses jusqu’à environ +176 s. Aucune déconnexion, alerte WNM,
+expiration msgbuf, erreur de statut 16, WARN ou Oops. Une perte GPIO et
+un reset USB. Présence HID et audio, fonctionnement physique à confirmer.
+Restent le 2,4 GHz après veille, la durée de veille et le troisième cycle.
+Limiter chaque prochaine mesure à trois minutes.
+
+Linux 6.18.70, loaded build ID verified. FEM already set at boot and restored
+on wake. Before S3, 61/61 replies at 2.4 GHz (median −90 dBm), then 61/61
+at 5,500 MHz (−51 dBm) after moving closer and roaming automatically.
+Sleep lasted 3.41 s. Same 5 GHz BSSID at +4.22 s, gateway at +5.04 s,
+35/35 replies through approximately +176 s. No disconnect, WNM warning,
+msgbuf timeout, status 16, WARN or Oops. One GPIO loss and one USB reset.
+HID and audio present, physical checks pending. Remaining checks include 2.4 GHz resume,
+longer sleep and cycle three. Limit subsequent measurements to three minutes.
