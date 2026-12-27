@@ -122,6 +122,7 @@
       nixosModules.default = profile;
       nixosModules.macbookpro143 = profile;
       packages.${system} = drivers // {
+        brcmfmac-fem-lab = kp.callPackage ./packages/brcmfmac-btm.nix { fem = true; };
         brcmfmac-btm-lab = kp.callPackage ./packages/brcmfmac-btm.nix {};
         portable = portable kp;
         portable-lts612 = portable pkgs.linuxPackages_6_12;
@@ -179,6 +180,7 @@
         program = "${self.packages.${system}.bootstrap}/bin/mbp143-bootstrap";
       };
       checks.${system} = {
+        brcmfmac-fem-lab = self.packages.${system}.brcmfmac-fem-lab;
         brcmfmac-btm-lab = self.packages.${system}.brcmfmac-btm-lab;
         t1-socw-hook = pkgs.runCommand "mbp143-t1-socw-hook" { nativeBuildInputs = [ pkgs.shellcheck ]; } ''
           shellcheck ${./scripts/t1-socw-sleep-hook.sh}
