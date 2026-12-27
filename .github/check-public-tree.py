@@ -5,7 +5,7 @@ import re
 import subprocess
 import sys
 
-BLOCKED = {'.nvram', '.log', '.trace', '.bundle', '.pcap', '.pcapng', '.memboot',
+BLOCKED = {'.bin', '.fw', '.ko', '.ucode', '.nvram', '.log', '.trace', '.bundle', '.pcap', '.pcapng', '.memboot',
            '.raw', '.pem', '.key', '.dsl', '.aml', '.zip', '.bak', '.rej'}
 HOST = {'configuration.nix', 'hardware-configuration.nix', 'mbp143.nix'}
 # Only null, broadcast and the three fixed test addresses are allowed.

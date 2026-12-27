@@ -4,19 +4,21 @@ Use the official installer and keep the project snapshot next to the host lock. 
 
 [Français](https://github.com/emaxcs/nixos-macbookpro143/blob/main/docs/OFFLINE.md)
 
+No firmware in the ZIP. Use `bash prepare-macos.sh --source /path/board.txt` and Linux `--nvram wifi-nvram.txt` for private calibration with system firmware. For optional proprietary firmware, pass `--firmware` first on macOS and also use `--firmware` on Linux. The script fetches the binary and agreement directly from linux-firmware (20250627), verifies SHA-256 and keeps both on your private USB. Read the license before use.
+
 **Four short Wi-Fi resumes passed on the reference machine. A fresh installation still needs physical testing.** The USB kit only restores the network temporarily. The full declarative profile is applied online during or after installation. No Ethernet dock is required if the Wi-Fi rescue works. Test on an external drive first; do not erase your only working macOS installation.
 
 ## 1. Download on macOS (before going offline)
 
-**Automated macOS preparation.** Download [prepare-macos.sh](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/prepare-macos.sh) and SHA256SUMS to a new directory. Inspect the script, verify it, then run it without sudo. It downloads and checks the USB kit. Add `--source /path/to/board.txt` only for matching local calibration. Copy the resulting mbp143 folder to a separate data drive. Skip manual ZIP extraction if this succeeds.
+**Automated macOS preparation.** Download [prepare-macos.sh](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/prepare-macos.sh) and SHA256SUMS to a new directory. Inspect the script, verify it, then run it without sudo. It downloads and checks the USB kit. Add `--source /path/to/board.txt` only for matching local calibration. Copy the resulting mbp143 folder to a separate data drive. Skip manual ZIP extraction if this succeeds.
 
 ```bash
 grep '  prepare-macos.sh$' SHA256SUMS | shasum -a 256 -c - && bash prepare-macos.sh
 ```
 
 - [Official graphical NixOS x86_64 ISO](https://nixos.org/download/).
-- [Offline Wi-Fi ZIP (direct download)](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-offline-wifi.zip).
-- [ZIP SHA256SUMS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/SHA256SUMS).
+- [Offline Wi-Fi ZIP (direct download)](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-offline-wifi.zip).
+- [ZIP SHA256SUMS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/SHA256SUMS).
 - [All releases](https://github.com/emaxcs/nixos-macbookpro143/releases).
 
 This release targets the pinned NixOS 26.11 and Linux 6.18 LTS. The ZIP is not a full offline NixOS installation cache. Have two USB drives (installer + data), a USB-C adapter, and preferably an external keyboard. With one drive, a separate readable data partition is needed; do not flash an ISO over your data.
@@ -75,7 +77,7 @@ Complete the official installer normally (prefer external test disk). Keep Apple
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
   -- --full --country FR --nvram "$NVRAM" --boot
 ```
 
@@ -114,7 +116,7 @@ From the USB folder:
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
   -- --root /mnt --full --country FR --nvram "$NVRAM"
 sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143
@@ -166,4 +168,4 @@ Update only after checking project CI and release qualification. Reboot then rep
 
 ## 7. Evidence and limits
 
-[Technical audit and licenses](https://github.com/emaxcs/nixos-macbookpro143/blob/main/docs/AUDIT.md) · [CI](https://github.com/emaxcs/nixos-macbookpro143/actions) · [Release history](https://github.com/emaxcs/nixos-macbookpro143/releases). The ZIP contains redistributable Broadcom firmware and its license, scripts, checksums and both guides; it does not contain Apple firmware, board calibration or a complete Nix store. Linux 6.18 and 6.12 are activation candidates; 7.x driver builds are compatibility checks only.
+[Technical audit and licenses](https://github.com/emaxcs/nixos-macbookpro143/blob/main/docs/AUDIT.md) · [CI](https://github.com/emaxcs/nixos-macbookpro143/actions) · [Release history](https://github.com/emaxcs/nixos-macbookpro143/releases). The ZIP contains scripts, checksums and both guides; it does not contain Apple firmware, board calibration or a complete Nix store. Linux 6.18 and 6.12 are activation candidates; 7.x driver builds are compatibility checks only.

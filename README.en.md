@@ -4,16 +4,16 @@
 
 A NixOS profile, offline Wi-Fi rescue kit and Kbuild patches for the **Intel A1707 MacBookPro14,3 with Apple T1**. Confirm the model with `sysctl -n hw.model` in macOS. The 13-inch model and T2 Macs are outside the supported scope.
 
-## Install version 0.2.0
+## Install version 0.2.1
 
 1. Back up macOS, data and the EFI partition. Preserve Apple’s `EFI/APPLE/EMBEDDEDOS/combined.memboot`. Use an external disk for the first trial if possible.
-2. Follow the [USB guide](docs/OFFLINE.en.md). Download the [macOS helper](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/prepare-macos.sh) and [SHA-256 checksums](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/SHA256SUMS), or the [rescue ZIP](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-offline-wifi.zip). Keep calibration private.
+2. Follow the [USB guide](docs/OFFLINE.en.md). Download the [macOS helper](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/prepare-macos.sh) and [SHA-256 checksums](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/SHA256SUMS), or the [rescue ZIP](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-offline-wifi.zip). Keep calibration private.
 3. Boot the [official x86_64 NixOS installer](https://nixos.org/download/). If needed, run `sudo bash wifi-rescue.sh --country FR` from the extracted kit, replacing FR with the actual country. This reloads the Wi-Fi driver and interrupts networking. Installation still needs network access.
 4. For a standard installed system without a flake, prepare the complete profile below. For a mounted installation target under /mnt, use the [live installation guide](docs/OFFLINE.en.md).
 
 ```bash
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
   -- --full --country FR
 ```
 
@@ -39,8 +39,8 @@ The observed sleeps lasted about 3–4 seconds. Early automatic wake, long sleep
 
 ## Maintenance and recovery
 
-- [Non-Nix Kbuild](docs/PORTABLE.md) · [Driver design](docs/DRIVER-PORTING-FR-EN.md) · [Source archive](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-sources.tar.gz)
+- [Non-Nix Kbuild](docs/PORTABLE.md) · [Driver design](docs/DRIVER-PORTING-FR-EN.md) · [Source archive](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-sources.tar.gz)
 - [Kernel support](docs/STATUS.md) · [Changes](CHANGELOG.md) · [Audit](docs/AUDIT.md)
 - [Diagnostics and rollback](docs/VALIDATION.md). On regression select the previous generation at boot, restore its configuration and lock, and retain the recovery generation.
 
-Original code is MIT. Driver changes use GPLv2 or ISC by file. The Broadcom firmware in the ZIP is proprietary. [Licensing](LICENSES.md)
+Original code is MIT. Driver changes use GPLv2 or ISC by file. Firmware-free ZIP. Optional local download with `--firmware`. [Licensing](LICENSES.md)

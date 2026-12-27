@@ -4,16 +4,16 @@
 
 Ce dépôt fournit un profil NixOS pour le **MacBookPro14,3 Intel A1707 avec puce T1**, un kit Wi-Fi pour l’installateur officiel et les correctifs à recompiler avec Kbuild. Vérifier le modèle dans macOS avec `sysctl -n hw.model`. Le modèle 13 pouces et les machines T2 ne sont pas couverts.
 
-## Installer la version 0.2.0
+## Installer la version 0.2.1
 
 1. Sauvegarder macOS, les données et l’EFI. Garder le fichier Apple `EFI/APPLE/EMBEDDEDOS/combined.memboot`. Préférer un disque externe pour un premier essai.
-2. Sur macOS, suivre le [guide USB](docs/OFFLINE.md). Télécharger le [script macOS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/prepare-macos.sh) et les [sommes SHA-256](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/SHA256SUMS), ou le [ZIP de secours](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-offline-wifi.zip). Conserver la calibration de la carte en privé.
+2. Sur macOS, suivre le [guide USB](docs/OFFLINE.md). Télécharger le [script macOS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/prepare-macos.sh) et les [sommes SHA-256](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/SHA256SUMS), ou le [ZIP de secours](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-offline-wifi.zip). Conserver la calibration de la carte en privé.
 3. Démarrer [NixOS x86_64 officiel](https://nixos.org/download/). Si nécessaire, depuis le kit extrait, exécuter `sudo bash wifi-rescue.sh --country FR` en remplaçant FR par le pays réel. Le secours recharge le pilote Wi-Fi et interrompt la connexion. Il ne rend pas toute l’installation hors ligne.
 4. Sur une installation NixOS classique sans flake, préparer le profil complet avec la commande ci-dessous. Elle préserve la configuration locale. Pour une installation depuis la session live sur une cible déjà montée, suivre la [procédure /mnt](docs/OFFLINE.md).
 
 ```bash
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
   -- --full --country FR
 ```
 
@@ -39,8 +39,8 @@ Pour un flake existant, importer `mbp143.nixosModules.full` une seule fois avec 
 
 ## Maintenir et revenir en arrière
 
-- [Compiler sur Linux sans Nix](docs/PORTABLE.md) · [Correctifs et architecture](docs/DRIVER-PORTING-FR-EN.md) · [Sources](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-sources.tar.gz)
+- [Compiler sur Linux sans Nix](docs/PORTABLE.md) · [Correctifs et architecture](docs/DRIVER-PORTING-FR-EN.md) · [Sources](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-sources.tar.gz)
 - [Compatibilité des noyaux](docs/STATUS.md) · [Journal des changements](CHANGELOG.md) · [Audit](docs/AUDIT.md)
 - [Diagnostic et retour arrière](docs/VALIDATION.md). En cas de régression, sélectionner la génération précédente au démarrage puis restaurer la configuration et son verrou. Ne pas supprimer la génération de secours.
 
-Code original sous MIT. Pilotes et correctifs sous GPLv2 ou ISC selon les fichiers. Le firmware Broadcom du ZIP est propriétaire. [Licences](LICENSES.md)
+Code original sous MIT. Pilotes et correctifs sous GPLv2 ou ISC selon les fichiers. Le ZIP ne contient aucun firmware. Téléchargement local facultatif avec `--firmware`. [Licences](LICENSES.md)

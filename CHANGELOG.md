@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.2.1
+
+- Aucun firmware dans le ZIP. Pour la calibration privée avec le firmware système, utiliser `bash prepare-macos.sh --source /chemin/carte.txt`, puis `--nvram wifi-nvram.txt` sous Linux. Pour ajouter le firmware propriétaire de secours, placer `--firmware` en premier sur macOS puis utiliser `--firmware` sous Linux. Le script télécharge le binaire et son contrat depuis linux-firmware (20250627), contrôle leurs SHA-256 et les garde sur la clé privée. Lire la licence avant utilisation.
+- No firmware in the ZIP. Use `bash prepare-macos.sh --source /path/board.txt` and Linux `--nvram wifi-nvram.txt` for private calibration with system firmware. For optional proprietary firmware, pass `--firmware` first on macOS and also use `--firmware` on Linux. The script fetches the binary and agreement directly from linux-firmware (20250627), verifies SHA-256 and keeps both on your private USB. Read the license before use.
+
 ## v0.2.0
 
 - Profil complet unique, Wi-Fi BTM et FEM, kit USB vérifié et sources préparées par Kbuild / Unified full profile, BTM and FEM fixes, verified USB kit and editable Kbuild sources.

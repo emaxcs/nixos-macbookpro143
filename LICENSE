@@ -1,3 +1,17 @@
+MacBookPro14,3 Linux project — licensing scope / périmètre des licences
+
+MIT applies to original project files unless indicated otherwise.
+La licence MIT couvre les fichiers originaux du projet sauf indication contraire.
+
+ISC — brcmfmac patches, BTM and FEM helpers and their tests (LICENSES/ISC.txt).
+GPL-2.0-only — T1, CS8409 and Thunderbolt patches and SXFP kernel helper.
+GPL-2.0-or-later — scripts/adapt-cs8409-jack.py.
+GPLv2 text / Texte GPLv2 — LICENSES/GPL-2.0-or-later.txt.
+See LICENSES.md for attribution and full scope. Upstream notices remain in force.
+Voir LICENSES.md pour les attributions. Les licences amont restent applicables.
+External firmware is not distributed in the project archives or covered by MIT.
+Les archives du projet ne distribuent aucun firmware. MIT ne couvre pas les firmwares externes.
+
 MIT License
 
 Copyright (c) 2026 Emaxcs

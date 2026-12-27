@@ -4,6 +4,8 @@ Utiliser l’installateur officiel et conserver le projet local avec le verrou d
 
 [English](https://github.com/emaxcs/nixos-macbookpro143/blob/main/docs/OFFLINE.en.md)
 
+Aucun firmware dans le ZIP. Pour la calibration privée avec le firmware système, utiliser `bash prepare-macos.sh --source /chemin/carte.txt`, puis `--nvram wifi-nvram.txt` sous Linux. Pour ajouter le firmware propriétaire de secours, placer `--firmware` en premier sur macOS puis utiliser `--firmware` sous Linux. Le script télécharge le binaire et son contrat depuis linux-firmware (20250627), contrôle leurs SHA-256 et les garde sur la clé privée. Lire la licence avant utilisation.
+
 **Quatre reprises Wi-Fi courtes réussies sur la machine de référence. Une installation neuve reste à qualifier.**
 Le parcours recommandé restaure le Wi-Fi depuis la session live officielle,
 car l'installation standard peut nécessiter le réseau avant le premier boot.
@@ -11,15 +13,15 @@ Il ne s'agit pas d'une ISO modifiée ou d'une fermeture complète du store Nix.
 
 ## 1. Préparation depuis macOS
 
-**Préparation automatique sur macOS.** Télécharger [prepare-macos.sh](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/prepare-macos.sh) et SHA256SUMS dans un dossier vide. Lire le script, le vérifier, puis le lancer sans sudo. Il télécharge et vérifie le kit. Ajouter `--source /chemin/prive/carte.txt` uniquement pour une calibration locale adaptée. Copier le dossier mbp143 sur la clé de données. Si cette étape réussit, ignorer l’extraction manuelle.
+**Préparation automatique sur macOS.** Télécharger [prepare-macos.sh](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/prepare-macos.sh) et SHA256SUMS dans un dossier vide. Lire le script, le vérifier, puis le lancer sans sudo. Il télécharge et vérifie le kit. Ajouter `--source /chemin/prive/carte.txt` uniquement pour une calibration locale adaptée. Copier le dossier mbp143 sur la clé de données. Si cette étape réussit, ignorer l’extraction manuelle.
 
 ```bash
 grep '  prepare-macos.sh$' SHA256SUMS | shasum -a 256 -c - && bash prepare-macos.sh
 ```
 
 - [ISO graphique NixOS officielle x86_64](https://nixos.org/download/).
-- [Télécharger directement le ZIP Wi-Fi](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/mbp143-offline-wifi.zip).
-- [Télécharger SHA256SUMS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.0/SHA256SUMS).
+- [Télécharger directement le ZIP Wi-Fi](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-offline-wifi.zip).
+- [Télécharger SHA256SUMS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/SHA256SUMS).
 - [Toutes les versions](https://github.com/emaxcs/nixos-macbookpro143/releases).
 
 Le profil cible NixOS 26.11 verrouillé, noyau 6.18 LTS. Télécharger le ZIP et le fichier de contrôle dans le même dossier puis vérifier sur macOS :
@@ -83,7 +85,7 @@ Il ne demande pas le mot de passe, ne le stocke pas et n'envoie rien.
 Il ne désactive pas le chiffrement WPA : seul le calcul de l'authentification
 est confié au logiciel hôte plutôt qu'au microprogramme Broadcom.
 
-Si le firmware standard ne charge pas, utiliser la copie embarquée :
+Si le firmware standard ne charge pas, utiliser la copie privée préparée avec `--firmware` :
 
 ```bash
 sudo bash wifi-rescue.sh --firmware --country FR
@@ -116,7 +118,7 @@ Dans un terminal ouvert dans le dossier USB, sur la configuration officielle non
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
   -- --full --country FR --nvram "$NVRAM" --boot
 ```
 
@@ -155,7 +157,7 @@ Dans le dossier de la clé USB :
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.0.tar.gz#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
   -- --root /mnt --full --country FR --nvram "$NVRAM"
 sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143
@@ -248,10 +250,8 @@ Si la construction échoue, ne pas préparer la génération. Si le démarrage o
 - [Rapport BCM43602 14,3](https://github.com/animatek/macbook-bcm43602-linux)
   (MIT) : contournement WPA rapporté. Aucun fichier de calibration copié.
 - [linux-firmware WHENCE](https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/tree/WHENCE) :
-  brcmfmac43602-pcie.bin redistribuable selon la licence Broadcom, originale
-  incluse dans le ZIP, capsule binaire non modifiée.
-- Le ZIP est construit depuis le linux-firmware du nixpkgs verrouillé ;
-  il contient les scripts, README, les deux guides, le binaire Broadcom, sa licence et les checksums.
+  téléchargement facultatif direct sur macOS.
+
 - La CI vérifie sa construction, extraction, intégrité, syntaxe et les
   options NixOS. L'association, DHCP, DNS, navigation, 2,4/5 GHz et reconnexion
   après reboot exigent l'essai sur MacBook réel.

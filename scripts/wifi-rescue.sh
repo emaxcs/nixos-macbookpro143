@@ -53,7 +53,6 @@ if [[ -n $nvram ]]; then
   [[ $(awk -F= '/^vendid=/{gsub(/\r/,"",$2); print tolower($2)}' "$nvram") == 0x14e4 ]] || die "NVRAM vendor mismatch"
   [[ $(awk -F= '/^devid=/{gsub(/\r/,"",$2); print tolower($2)}' "$nvram") == 0x43ba ]] ||
     die "NVRAM device ID does not match BCM43602"
-  use_bundle=true
 fi
 fwparam=/sys/module/firmware_class/parameters/path
 tmp=
@@ -84,10 +83,12 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-if $use_bundle; then
+if $use_bundle || [[ -n $nvram ]]; then
   [[ -w $fwparam ]] || die "firmware_class path not writable"
-  [[ -s $bundle/firmware/brcmfmac43602-pcie.bin ]] ||
-    die "firmware payload missing; use the complete USB ZIP"
+  if $use_bundle; then
+    (cd "$bundle" && echo 'bf4cfc23ee952a3d82ef33a0f5f87853201c98f1bed034876a910f354f37862d  firmware/brcmfmac43602-pcie.bin' | sha256sum -c -) ||
+      die "Prepare on macOS with --firmware first"
+  fi
   oldpath=$(cat "$fwparam")
   tmp=$(mktemp -d /run/mbp143-wifi.XXXXXX)
   mkdir "$tmp/brcm"
@@ -104,10 +105,12 @@ if $use_bundle; then
   fi
   name=brcmfmac43602-pcie
   board='Apple Inc.-MacBookPro14,3'
-  for suffix in .bin ".$board.bin"; do
-    rm -f -- "$tmp/brcm/$name$suffix"
-    install -m644 "$bundle/firmware/$name.bin" "$tmp/brcm/$name$suffix"
-  done
+  if $use_bundle; then
+    for suffix in .bin ".$board.bin"; do
+      rm -f -- "$tmp/brcm/$name$suffix"
+      install -m644 "$bundle/firmware/$name.bin" "$tmp/brcm/$name$suffix"
+    done
+  fi
   if [[ -n $nvram ]]; then
     for suffix in .txt ".$board.txt"; do
       rm -f -- "$tmp/brcm/$name$suffix"

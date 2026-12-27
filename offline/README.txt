@@ -24,8 +24,8 @@ This explicitly downloads a pinned, hash-checked community candidate (not
 certified); or use --source FILE for the correct calibration from your own card.
 The kit does NOT contain proprietary board calibration, a fabricated MAC
 address, Wi-Fi passwords, or Apple T1 firmware. Never copy a different board's
-RF calibration to this adapter. The optional firmware binary comes from pinned
-linux-firmware; its redistribution license is in firmware/.
+RF calibration to this adapter. No firmware in the ZIP. Use `bash prepare-macos.sh --source /path/board.txt` and Linux `--nvram wifi-nvram.txt` for private calibration with system firmware. For optional proprietary firmware, pass `--firmware` first on macOS and also use `--firmware` on Linux. The script fetches the binary and agreement directly from linux-firmware (20250627), verifies SHA-256 and keeps both on your private USB. Read the license before use.
+
 NVRAM is only loaded temporarily from /run and must be kept private.
 
 After initial installation, rerun the USB command if necessary, connect,
@@ -40,6 +40,3 @@ If the Wi-Fi fix fails on the actual hardware, do not erase macOS.
 The driver changes are experimental; reboot restores normal state.
 
 Scripts and guides: see LICENSE (MIT).
-Firmware copyright (c) Broadcom Corporation. For the intended Broadcom
-hardware only. Read firmware/LICENCE.broadcom_bcm43xx before use or
-redistribution. The firmware is proprietary and must remain unmodified.
