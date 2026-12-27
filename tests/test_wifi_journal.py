@@ -42,3 +42,26 @@ class WifiJournal(unittest.TestCase):
         self.assertEqual(p["local_reason3"], 0)
         self.assertIsNone(p["changed_bss"])
         self.assertIsNone(p["first_connection_s"])
+
+    def test_driver_events_before_resume_exit(self):
+        boot, first, second = summarize([
+            "[ 1.0] brcmfmac: mbp143-fem: already set",
+            "[ 2.0] PM: suspend entry (deep)",
+            "[ 3.0] brcmfmac: mbp143-fem: restored",
+            "[ 4.0] brcmfmac: brcmf_c_preinit_dcmds: Firmware: BCM43602/2 private",
+            "[ 5.0] PM: suspend exit",
+            "[ 6.0] CTRL-EVENT-DISCONNECTED reason=12",
+            "[ 7.0] PM: suspend entry (deep)",
+            "[ 8.0] brcmfmac: mbp143-fem: unavailable, skipped",
+            "[ 9.0] PM: suspend exit",
+            "[ 10.0] CTRL-EVENT-DISCONNECTED reason=120",
+        ])
+        self.assertEqual(boot["fem_already_set"], 1)
+        self.assertEqual(boot["firmware_loads"], 0)
+        self.assertEqual(first["fem_restored"], 1)
+        self.assertEqual(first["firmware_loads"], 1)
+        self.assertEqual(first["transition_reason12"], 1)
+        self.assertEqual(second["transition_reason12"], 0)
+        self.assertEqual(second["fem_failed"], 1)
+        self.assertEqual(second["fem_restored"], 0)
+        self.assertNotIn("private", repr(first))

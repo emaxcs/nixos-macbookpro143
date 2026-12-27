@@ -309,3 +309,77 @@ events, no previous-style TX rejection or msgbuf timeout. No further logged
 disconnect for over five minutes after reconnection. Original radio absent
 from the follow-up scan. Post-sleep 5 GHz could not be tested. The missing
 error message does not establish successful delivery. Keep experimental.
+
+## GEN 10 · BCM43602 · 5 GHz
+
+### Diagnostic GEN 9 / GEN 9 diagnosis
+
+La capture privée du premier cycle s’arrêtait avant deux autres veilles.
+Le journal complet du même démarrage montre les résultats suivants.
+Le [motif 12](https://github.com/wireshark/wireshark/blob/master/epan/dissectors/packet-ieee80211.c)
+signale une désassociation liée à la gestion de transition BSS. Il ne prouve
+ni la réception de la réponse par la borne, ni la cause de la perte du 5 GHz.
+
+The full journal extends the first private capture by two more cycles.
+Reason 12 identifies a BSS transition disassociation. It does not prove that
+the AP received a response or explain why 5 GHz disappeared.
+
+| S3 | Journal de préinitialisation BCM43602 / preinit message | Motif 12 / reason 12 | Délais msgbuf / timeouts | Association / connection |
+|---|---:|---:|---:|---|
+| 1 | 1 | 1 | 0 | 2,4 GHz puis perte 42,77 s / then 42.77 s outage |
+| 2 | 1 | 0 | 0 | même BSSID / same BSSID |
+| 3 | 0 | 0 | 42 | aucune / none |
+
+Le troisième cycle est compatible avec un échec du chemin de reprise à chaud
+dans `brcmf_pcie_pm_leave_D3`. Aucun marqueur ne prouve la branche exécutée.
+Les changements de radio sont aussi observés sur des démarrages sans veille.
+La présence en D0 après le réveil ne mesure pas l’alimentation pendant S3.
+
+Cycle three is consistent with hot resume failure, but the executed branch
+was not traced. Radio changes also occur on boots without suspension.
+D0 after wake cannot establish power state during S3.
+
+### Candidat / Candidate
+
+La [proposition Omarchy 5619](https://github.com/omacom/omarchy-pkgs/pull/5619)
+(révision `84600fafabde00bf60c0427f2109ecdaa670a4eb`) décrit la perte du réglage
+du frontal radio après une réinitialisation. Notre [adaptation](../packages/mbp143-fem.h)
+limite le bit 4 de ChipCommon aux MacBookPro14,3, BCM43602 PCI 14e4:43ba,
+sous-système Apple 106b:0173. Avant chargement du firmware, elle vérifie la
+fenêtre PCI, refuse une lecture invalide, préserve les autres bits et vérifie
+l’écriture. Elle conserve le traitement BTM GEN 9. Aucun reset ajouté, aucune
+modification du fichier de firmware ou de la NVRAM. Le reset de la proposition
+vise le 14,2. La [variante D0](https://github.com/omacom/omarchy-pkgs/pull/596)
+a été essayée en s2idle et reste exclue de ce test S3.
+
+The candidate retains GEN 9 BTM handling. It checks the exact model, PCI and
+subsystem IDs, validates the PCI window, skips invalid reads and sets only
+the discrete front-end selection bit if missing before firmware download.
+It verifies readback. No new reset or firmware/NVRAM file change. The linked
+reset proposal targets a different model. The D0 proposal has s2idle evidence
+and is not part of this S3 test. This patch cannot repair a stalled bus when
+firmware download never runs.
+
+Depuis GEN 9, sans activation / From GEN 9, without activation:
+
+```sh
+host=$(bash qualification/prepare-btm.sh /etc/nixos fem) || exit 1
+nix build --no-update-lock-file --out-link "$host.system" \
+  "path:$host#nixosConfigurations.macbookpro143.config.system.build.toplevel"
+bash qualification/verify-btm.sh "$host.system" fem
+nix store diff-closures /run/booted-system "$host.system"
+```
+
+Qualification physique en attente. Après autorisation, vérifier l’identité du
+module, le marqueur `mbp143-fem` au démarrage puis après un seul S3 surveillé.
+Mesurer cinq minutes par bande, passerelle et journal, sans forcer une bascule
+si le lien est instable. Arrêter au premier échec. Conserver GEN 9 et GEN 8.
+Le compteur `firmware_loads` compte les messages de préinitialisation,
+y compris ceux précédant la sortie du noyau. Zéro peut indiquer une reprise
+à chaud ou une capture incomplète.
+
+Hardware pending. After approval check the loaded build ID and the
+`mbp143-fem` marker at boot and after one supervised S3. Check gateway and
+logs for five minutes per band. Stop at first failure, keep GEN 9 and GEN 8
+for rollback. The firmware counter counts preinit messages, including those
+before suspend exit. Zero may reflect hot resume or incomplete evidence.
