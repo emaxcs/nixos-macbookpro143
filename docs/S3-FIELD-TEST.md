@@ -289,3 +289,23 @@ GEN 8, Linux 6.18.70, stock driver. Five minutes without sleep, 61 samples on
 the initial 5,500 MHz BSSID and 61 gateway replies. No disconnect, WNM warning,
 status 16 failure or msgbuf command timeout observed. The lab candidate built
 separately and was never loaded. Post-S3 5 GHz operation remains unverified.
+
+### GEN 9 · BTM · Linux 6.18.70
+
+Échec de reprise stable. Identité ELF du module chargé vérifiée. Un S3
+de 3,08 s mesurées, retour automatique signalé. Départ à 5 500 MHz,
+association à 2 412 MHz à +4,19 s, passerelle à +5,06 s. Alerte WNM à
++6,27 s, déconnexion motif 12 à +11,82 s, interruption de 42,77 s.
+Dix statuts 16, aucun refus TX de la forme précédente, aucun délai msgbuf.
+Après reconnexion, plus de cinq minutes sans nouvelle déconnexion journalisée.
+La radio initiale reste absente du balayage de contrôle. Test 5 GHz après
+veille impossible sur cet essai. Ne pas promouvoir le candidat.
+
+Stable resume failed. Loaded module ELF identity verified. One measured
+3.08 s S3 with reported automatic wake. Started at 5,500 MHz, associated at
+2,412 MHz after 4.19 s, gateway after 5.06 s. WNM warning at +6.27 s,
+reason 12 disconnect at +11.82 s, outage lasting 42.77 s. Ten status 16
+events, no previous-style TX rejection or msgbuf timeout. No further logged
+disconnect for over five minutes after reconnection. Original radio absent
+from the follow-up scan. Post-sleep 5 GHz could not be tested. The missing
+error message does not establish successful delivery. Keep experimental.
