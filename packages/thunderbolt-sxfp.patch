@@ -1,0 +1,27 @@
+--- a/tb.c
++++ b/tb.c
+@@ -63,4 +63,5 @@
+  */
+ struct tb_cm {
++	struct pci_dev *mbp143_xhci;
+ 	struct list_head tunnel_list;
+ 	struct list_head dp_resources;
+@@ -3083,4 +3084,6 @@
+ }
+ 
++#include "mbp143-sxfp.h"
++
+ static int tb_suspend_noirq(struct tb *tb)
+ {
+@@ -3088,4 +3091,5 @@
+ 
+ 	tb_dbg(tb, "suspending...\n");
++	mbp143_sxfp(tb, tcm->mbp143_xhci);
+ 	tb_disconnect_and_release_dp(tb);
+ 	tb_switch_exit_redrive(tb->root_switch);
+@@ -3403,4 +3407,5 @@
+ 	INIT_DELAYED_WORK(&tcm->remove_work, tb_remove_work);
+ 	tb_init_bandwidth_groups(tcm);
++	tcm->mbp143_xhci = mbp143_link_xhci(tb);
+ 
+ 	tb_dbg(tb, "using software connection manager\n");

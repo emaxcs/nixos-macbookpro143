@@ -1,0 +1,13 @@
+# Changelog
+
+## Non publié / Unreleased
+
+- Encadrement du service de veille, verrou SOCW et paramètre iBridge unique / paired suspend drop-in, SOCW locking and one iBridge option.
+- Instantané local du projet et préparation GEN 8 sans activation / local project snapshot and isolated GEN 8 preparation.
+- Kbuild hors Nix, intégrité, staging et matrice / portable Kbuild, integrity checks, staging and matrix.
+- Mesures avant/après, contrôle du système construit / before and after reports and system preflight.
+- [Qualification et limites / Qualification and limits](docs/STATUS.md). Wi-Fi après S3 et validation physique GEN 8 ouverts / Wi-Fi resume and physical GEN 8 qualification pending.
+
+## v0.1.0-alpha.1
+
+Kit de secours Wi-Fi historique / historical Wi-Fi rescue kit. Les changements ci-dessus lui sont postérieurs / the changes above postdate this release.

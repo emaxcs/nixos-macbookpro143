@@ -1,0 +1,36 @@
+name: Stable dependency candidate
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+      - name: Resolve current NixOS stable branch
+        run: |
+          rev=$(nix flake metadata --json github:NixOS/nixpkgs/nixos-26.11 | jq -er .locked.rev)
+          test "${#rev}" -eq 40
+          python3 scripts/update-nixpkgs.py "$rev"
+          nix flake lock path:.
+          git diff -- flake.nix flake.lock > upgrade.patch
+      - name: Compile and check without deployment
+        run: |
+          nix flake check path:. --no-update-lock-file --print-build-logs
+          nix build --no-update-lock-file --no-link --print-build-logs \
+            path:.#touchbar-lts612 path:.#cs8409-lts612 \
+            path:.#touchbar-stable73 path:.#cs8409-stable73 \
+            path:.#touchbar-latest path:.#cs8409-latest
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: dependency-candidate
+          path: upgrade.patch
+          if-no-files-found: warn

@@ -1,0 +1,189 @@
+name: MacBookPro14,3 CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish_alpha:
+        description: Publish a reviewed alpha release
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: mbp143-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  bootstrap:
+    name: Generate or verify lock
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Reject private host files and wireless identifiers
+        run: python3 .github/check-public-tree.py
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+      - name: Lock immutable inputs
+        run: |
+          if [ ! -f flake.lock ]; then
+            nix flake lock path:.
+          else
+            nix flake metadata path:. --no-update-lock-file
+            git diff --exit-code -- flake.lock
+          fi
+          echo 'BEGIN_FLAKE_LOCK'
+          cat flake.lock
+          echo 'END_FLAKE_LOCK'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: resolved-flake-lock
+          path: flake.lock
+          if-no-files-found: error
+  checks:
+    needs: bootstrap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+      - run: |
+          test -f flake.lock || nix flake lock path:.
+          nix flake check path:. --no-update-lock-file --print-build-logs
+          nix build --no-link --no-update-lock-file path:.#portable
+  official-install:
+    needs: bootstrap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+      - name: Evaluate official installation template
+        run: |
+          test -s flake.lock
+          fixture=$(mktemp -d)
+          cp templates/official-install/*.nix tests/fixtures/official-install/*.nix "$fixture/"
+          nix eval --raw "path:$fixture#nixosConfigurations.macbookpro143.config.system.build.toplevel.drvPath" --override-input mbp143 "path:$PWD"
+          nix run path:.#bootstrap -- --help | grep -F -- --full
+          cp tests/fixtures/synthetic-nvram.txt "$fixture/mbp143-wifi.nvram"
+          sed -i -e 's/experimentalAcknowledged = false;/experimentalAcknowledged = true;/' \
+            -e 's/wifi.firmwareSupplicantWorkaround = false;/wifi.firmwareSupplicantWorkaround = true;/' \
+            -e 's/wifi.country = null;/wifi.country = "FR";/' \
+            -e 's|wifi.nvramFile = null;|wifi.nvramFile = ./mbp143-wifi.nvram;|' \
+            -e 's/touchbar.enable = false;/touchbar.enable = true;/' \
+            -e 's/audio.enable = false;/audio.enable = true;/' \
+            -e 's/power.nvmeD3coldWorkaround = false;/power.nvmeD3coldWorkaround = true;/' "$fixture/mbp143.nix"
+          nix eval --raw "path:$fixture#nixosConfigurations.macbookpro143.config.system.build.toplevel.drvPath" --override-input mbp143 "path:$PWD"
+      - name: Check pinned private preparation reference
+        run: |
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          bash scripts/prepare-nvram.sh --reference --mac 00:11:22:33:44:55 --output "$tmp/prepared.txt"
+          test -s "$tmp/prepared.txt"
+      - name: Check public GitHub flake retrieval
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: nix flake metadata tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz --no-update-lock-file
+  offline-wifi:
+    needs: bootstrap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+      - name: Build standalone USB rescue ZIP
+        run: |
+          nix build path:.#offline-wifi --no-update-lock-file --print-build-logs
+          (cd result && sha256sum -c SHA256SUMS)
+          unzip -q result/mbp143-offline-wifi.zip -d usb-test
+          (cd usb-test && sha256sum -c SHA256SUMS && bash wifi-rescue.sh --help)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mbp143-offline-wifi
+          path: |
+            result/mbp143-offline-wifi.zip
+            result/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
+  compatibility:
+    needs: bootstrap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        kernel: [lts612, stable73, latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+      - run: |
+          test -f flake.lock || nix flake lock path:.
+          nix build --no-update-lock-file --no-link --print-build-logs "path:.#touchbar-${{ matrix.kernel }}" "path:.#cs8409-${{ matrix.kernel }}" "path:.#cs8409-resume-${{ matrix.kernel }}" "path:.#thunderbolt-sxfp-${{ matrix.kernel }}" "path:.#portable-${{ matrix.kernel }}"
+  iso:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+      - name: Build live ISO
+        run: |
+          test -f flake.lock
+          nix build --no-update-lock-file --print-build-logs "path:.#iso-${{ matrix.image }}"
+          mkdir -p artifacts
+          cp result/iso/*.iso artifacts/
+          (cd artifacts && sha256sum *.iso > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: mbp143-${{ matrix.image }}-iso
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+  publish-alpha:
+    name: Publish immutable alpha USB kit
+    needs: [checks, official-install, offline-wifi, compatibility]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_alpha && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+      - name: Build and verify public release assets
+        run: |
+          nix build path:.#offline-wifi --no-update-lock-file --print-build-logs
+          (cd result && sha256sum -c SHA256SUMS)
+      - name: Publish new prerelease only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(cat release/VERSION)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; not overwriting immutable assets."
+            exit 0
+          fi
+          gh release create "$tag" result/mbp143-offline-wifi.zip result/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "MacBookPro14,3 $tag — Wi-Fi USB kit" --notes-file release/NOTES.md
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets,isPrerelease

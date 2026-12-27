@@ -1,0 +1,183 @@
+--- a/apple-touchbar.c
++++ b/apple-touchbar.c
+@@ -138,6 +138,8 @@
+ 
+ struct appletb_device {
+ 	bool			active;
++	/* Own handler/sysfs setup across suspend, including probe rollback. */
++	bool			setup_owned;
+ 	struct device		*log_dev;
+ 
+ 	struct hid_field	*mode_field;
+@@ -263,6 +265,10 @@
+ 
+ 			usleep_range(1000 << tries, 3000 << tries);
+ 		} while (++tries < 5);
++
++		/* The worker commits the mode only on zero success. */
++		if (rc >= 0)
++			rc = rc == 1 ? 0 : -EIO;
+ 	} else {
+ 		rc = hid_hw_raw_request(tb_dev->mode_iface.hdev, report->id,
+ 					(__u8 *) buf, 2, report->type,
+@@ -765,7 +771,7 @@
+ 	 * event in that case.
+ 	 */
+ 	if (tb_dev->cur_tb_mode == APPLETB_CMD_MODE_OFF ||
+-	    tb_dev->cur_tb_disp == APPLETB_CMD_DISP_OFF) {
++	    (!tb_dev->is_t1 && tb_dev->cur_tb_disp == APPLETB_CMD_DISP_OFF)) {
+ 		send_dummy = true;
+ 		rc = 1;
+ 	/* translate special keys */
+@@ -1064,13 +1070,29 @@
+ 				     struct hid_device *hdev)
+ {
+ 	struct appletb_iface_info *iface_info;
++	struct usb_interface *usb_iface = NULL;
++	unsigned long flags;
+ 
++	spin_lock_irqsave(&tb_dev->tb_lock, flags);
+ 	iface_info = appletb_get_iface_info(tb_dev, hdev);
+ 	if (iface_info) {
+-		usb_put_intf(iface_info->usb_iface);
++		usb_iface = iface_info->usb_iface;
+ 		iface_info->usb_iface = NULL;
+ 		iface_info->hdev = NULL;
++		iface_info->suspended = false;
+ 	}
++	if (tb_dev->log_dev == &hdev->dev) {
++		if (tb_dev->mode_iface.hdev)
++			tb_dev->log_dev = &tb_dev->mode_iface.hdev->dev;
++		else if (tb_dev->disp_iface.hdev)
++			tb_dev->log_dev = &tb_dev->disp_iface.hdev->dev;
++		else
++			tb_dev->log_dev = NULL;
++	}
++
++	spin_unlock_irqrestore(&tb_dev->tb_lock, flags);
++	if (usb_iface)
++		usb_put_intf(usb_iface);
+ }
+ 
+ static bool appletb_test_and_mark_active(struct appletb_device *tb_dev)
+@@ -1082,7 +1104,8 @@
+ 
+ 	if (tb_dev->mode_iface.hdev &&
+ 	    (tb_dev->is_t1 || tb_dev->disp_iface.hdev) &&
+-	    !tb_dev->active) {
++	    !tb_dev->setup_owned) {
++		tb_dev->setup_owned = true;
+ 		tb_dev->active = true;
+ 		activated = true;
+ 	}
+@@ -1102,10 +1125,11 @@
+ 
+ 	if (tb_dev->mode_iface.hdev &&
+ 	    (tb_dev->is_t1 || tb_dev->disp_iface.hdev) &&
+-	    tb_dev->active &&
++	    tb_dev->setup_owned &&
+ 	    (hdev == tb_dev->mode_iface.hdev ||
+ 	     hdev == tb_dev->disp_iface.hdev)) {
+ 		tb_dev->active = false;
++		tb_dev->setup_owned = false;
+ 		deactivated = true;
+ 	}
+ 
+@@ -1184,7 +1208,7 @@
+ 	/* initialize the report info */
+ 	rc = hid_parse(hdev);
+ 	if (rc) {
+-		dev_err(tb_dev->log_dev, "hid parse failed (%d)\n", rc);
++		dev_err(&hdev->dev, "hid parse failed (%d)\n", rc);
+ 		goto error;
+ 	}
+ 
+@@ -1208,7 +1232,7 @@
+ 
+ 	rc = appletb_extract_report_and_iface_info(tb_dev, hdev, id);
+ 	if (rc < 0)
+-		goto error;
++		goto clear_iface_info;
+ 
+ 	rc = hid_hw_start(hdev, HID_CONNECT_DRIVER | HID_CONNECT_HIDINPUT);
+ 	if (rc) {
+@@ -1287,7 +1311,6 @@
+ static void appletb_remove(struct hid_device *hdev)
+ {
+ 	struct appletb_device *tb_dev = hid_get_drvdata(hdev);
+-	unsigned long flags;
+ 
+ 	if (appletb_test_and_mark_inactive(tb_dev, hdev)) {
+ 		sysfs_remove_group(&tb_dev->mode_iface.hdev->dev.kobj,
+@@ -1296,10 +1319,12 @@
+ 		input_unregister_handler(&tb_dev->inp_handler);
+ 
+ 		cancel_delayed_work_sync(&tb_dev->tb_work);
+-		appletb_set_tb_mode(tb_dev, APPLETB_CMD_MODE_OFF);
+-		appletb_set_tb_disp(tb_dev, APPLETB_CMD_DISP_ON);
++		if (!tb_dev->mode_iface.suspended) {
++			appletb_set_tb_mode(tb_dev, APPLETB_CMD_MODE_OFF);
++			appletb_set_tb_disp(tb_dev, APPLETB_CMD_DISP_ON);
++		}
+ 
+-		if (tb_dev->tb_autopm_off)
++		if (tb_dev->tb_autopm_off && tb_dev->disp_iface.hdev)
+ 			hid_hw_power(tb_dev->disp_iface.hdev, PM_HINT_NORMAL);
+ 
+ 		dev_info(tb_dev->log_dev, "Touchbar deactivated\n");
+@@ -1308,19 +1333,6 @@
+ 	hid_hw_close(hdev);
+ 	hid_hw_stop(hdev);
+ 	appletb_clear_iface_info(tb_dev, hdev);
+-
+-	spin_lock_irqsave(&tb_dev->tb_lock, flags);
+-
+-	if (tb_dev->log_dev == &hdev->dev) {
+-		if (tb_dev->mode_iface.hdev)
+-			tb_dev->log_dev = &tb_dev->mode_iface.hdev->dev;
+-		else if (tb_dev->disp_iface.hdev)
+-			tb_dev->log_dev = &tb_dev->disp_iface.hdev->dev;
+-		else
+-			tb_dev->log_dev = NULL;
+-	}
+-
+-	spin_unlock_irqrestore(&tb_dev->tb_lock, flags);
+ }
+ 
+ #ifdef CONFIG_PM
+@@ -1405,8 +1417,11 @@
+ 	if (iface_info)
+ 		iface_info->suspended = false;
+ 
+-	if ((tb_dev->mode_iface.hdev && !tb_dev->mode_iface.suspended) &&
+-	    (tb_dev->disp_iface.hdev && !tb_dev->disp_iface.suspended)) {
++	if (iface_info && tb_dev->setup_owned &&
++	    (!tb_dev->is_t1 || !tb_dev->active) &&
++	    tb_dev->mode_iface.hdev && !tb_dev->mode_iface.suspended &&
++	    (tb_dev->disp_iface.hdev ? !tb_dev->disp_iface.suspended :
++				       tb_dev->is_t1)) {
+ 		/*
+ 		 * Restore touch bar state. Note that autopm state is not
+ 		 * preserved, so need explicitly restore that here.
+@@ -1424,6 +1439,13 @@
+ 
+ 	return 0;
+ }
++
++static int appletb_resume(struct hid_device *hdev)
++{
++	struct appletb_device *tb_dev = hid_get_drvdata(hdev);
++
++	return tb_dev->is_t1 ? appletb_reset_resume(hdev) : 0;
++}
+ #endif
+ 
+ static struct appletb_device *appletb_alloc_device(void)
+@@ -1471,6 +1493,7 @@
+ 	.input_configured = appletb_input_configured,
+ #ifdef CONFIG_PM
+ 	.suspend = appletb_suspend,
++	.resume = appletb_resume,
+ 	.reset_resume = appletb_reset_resume,
+ #endif
+ };

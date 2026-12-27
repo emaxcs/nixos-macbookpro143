@@ -1,0 +1,36 @@
+result
+result-*
+__pycache__/
+private/
+*.memboot
+*.nvram
+*.raw
+# User-specific calibration must never be committed
+mbp143-wifi.nvram
+brcmfmac43602-pcie.txt
+wifi-nvram.txt
+/build/
+# Local captures, host exports and credentials
+*.log
+*.trace
+*.bundle
+*.pcap*
+*.dsl
+*.aml
+*.tar.gz
+*.tar.xz
+*.zip
+*.pem
+*.key
+.env
+.env.*
+*.rej
+*.bak
+*.previous
+/mbp143-tests/
+/mbp143-source/
+/mbp143-gen8.*/
+/configuration.nix
+/hardware-configuration.nix
+/mbp143.nix
+**/brcmfmac43602-pcie*.txt

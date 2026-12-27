@@ -1,0 +1,118 @@
+# S3 · MacBookPro14,3 · Linux 6.18.70
+
+[Résultats et protocole / Results and protocol](GEN8.md) · [Analyse PCIe et Wi-Fi / PCIe and Wi-Fi](HARDWARE.md)
+
+Essais complémentaires. Les simulations PM partielles jusqu’à core ont repris. En vraie S3, le reset USB est visible dans les deux comparaisons PM et kprobes archivées. Désactiver persist a donné une erreur USB -5 puis une réénumération. Après un essai SOCW manuel, le firmware Wi-Fi a été annoncé mais le lien est resté sans porteuse, sans blocage rfkill. Distinguer cette observation de la campagne ci-dessous.
+
+Additional field observations. Partial PM tests through core returned successfully. Both archived PM and kprobe comparisons show a USB reset during real S3. Disabling persist yielded USB error -5 and re-enumeration. One manual SOCW trial saw a Wi-Fi firmware banner but no carrier and no rfkill block. This is separate from the campaign below.
+
+## Français
+
+**Échec de qualification.** Au démarrage, la personne qui teste confirme le fonctionnement de la Touch Bar, des touches, des haut-parleurs et du trackpad. Pilote T1 corrigé, CS8409 standard, garde ACPI active. Le noyau et le pilote T1 correspondent à la candidate, mais l’arbre de modules complet diffère.
+
+Une seule commande de test a abouti à trois cycles deep. Le premier réveil comporte des erreurs PCI D3cold vers D0 et deux contrôleurs xHCI externes qui abandonnent après un seuil annoncé de 65 535 ms chacun. Ces délais peuvent se chevaucher. Un événement de fermeture du capot précède immédiatement la deuxième veille. Après un appui bref sur le bouton d’alimentation, GNOME demande la troisième.
+
+Le pilote T1 signale une reprise aux deux premiers cycles. Aucun message équivalent au troisième. Le firmware BCM43602 annonce sa version aux deux premières reprises. Deux secondes après la troisième sortie, le journal commence à enregistrer 58 expirations de requêtes brcmf_msgbuf_query_dcmd avant redémarrage. Perte du son, de la Touch Bar et du Wi-Fi signalée par la personne qui teste. Aucun nouvel Oops identifié. Après redémarrage, le lien Wi-Fi est actif.
+
+La chronologie ne démontre ni une cause commune ni une régression due au patch T1. Un message de reprise ne prouve pas le fonctionnement physique. Ne pas répéter cette séquence. Avant tout nouvel essai autorisé, isoler les demandes de veille du bureau, observer les transitions PCI et distinguer reprise du firmware et connectivité. Aucun rattachement HID à chaud.
+
+## English
+
+**Qualification failed.** The tester confirmed Touch Bar, keys, speakers and trackpad at boot. Patched T1, standard CS8409 and ACPI guard enabled. Kernel and T1 match the candidate, but the complete module tree differs.
+
+One test command resulted in three deep cycles. The first wake showed PCI D3cold to D0 failures and two external xHCI controllers giving up at a reported 65,535 ms each. Their waits may overlap. A lid-close event immediately preceded the second suspend. GNOME requested the third after a short power-key event.
+
+T1 reported resume and BCM43602 printed its firmware version on the first two wakes only. Two seconds after the third exit, the first of 58 brcmf_msgbuf_query_dcmd timeouts appeared before reboot. The tester reported loss of audio, Touch Bar and Wi-Fi. No new Oops identified. Wi-Fi link was up after reboot.
+
+Neither a shared cause nor a T1 patch regression is established. Resume messages cannot verify physical operation. Do not reproduce this sequence. Before any separately approved trial, isolate desktop suspend requests, observe PCI transitions and distinguish firmware recovery from connectivity. Never rebind HID live.
+
+## Diagnostic hors ligne / Offline diagnosis
+
+Depuis la racine du dépôt, choisir un seul démarrage avec `journalctl --list-boots`. Remplacer `-1` si nécessaire. Cette commande lit le journal du démarrage précédent, sans déclencher de veille. Seuls les compteurs, le mode et les indicateurs sont affichés. Ne jamais publier le journal brut.
+
+From the repository root, select one boot with `journalctl --list-boots`. Replace `-1` if needed. This reads the previous boot without triggering sleep. Only counts, mode and flags are printed. Never publish raw logs.
+
+```bash
+journalctl -k -b -1 -o cat --no-pager | nix run path:.#resume-summary
+```
+
+| Cycle | Erreurs PCI D3cold / PCI errors | Retraits xHCI distincts / unique removals | Message T1 / T1 resume | Version BCM43602 / firmware banner | Délais Wi-Fi / timeouts |
+|---|---:|---:|---|---|---:|
+| 1 | 10 | 2 | oui / yes | oui / yes | 0 |
+| 2 | 16 | 0 | oui / yes | oui / yes | 0 |
+| 3 | 16 | 0 | non / no | non / no | 58 |
+
+Chaque fenêtre va de l’entrée en veille à l’entrée suivante ou à la fin du journal. Les erreurs tardives peuvent avoir une autre cause. Les compteurs PCI comptent les messages. Les retraits xHCI sont dédupliqués par adresse sur les deux bus observés (07 et 7d). Zéro retrait supplémentaire ne prouve pas le retour des contrôleurs. Un indicateur faux signifie que le message manque. Une liste vide avec code 1 indique qu’aucune entrée reconnue n’a été lue.
+
+Each window runs from suspend entry to the next entry or end of input. Late errors may be unrelated. PCI counts refer to messages. xHCI removals are deduplicated by address on the two observed buses (07 and 7d). Zero further removals does not establish recovery. A false flag means the message was absent. An empty list with exit code 1 means no recognized entry was read.
+
+## Thunderbolt et iBridge / Thunderbolt and iBridge
+
+| Cycle | NHI abandon / give-up | tb_cfg_read −108 | tb_cfg_write −108 | xHCI déjà désactivé / already disabled | Reset USB 1-3 | T1 suspension / reprise · suspend / resume |
+|---|---:|---:|---:|---:|---|---|
+| 1 | 2 | 10 | 2 | 1 | oui / yes | oui / oui · yes / yes |
+| 2 | 0 | 10 | 4 | 0 | oui / yes | oui / oui · yes / yes |
+| 3 | 0 | 10 | 4 | 0 | oui / yes | non / non · no / no |
+
+Les 40 erreurs Thunderbolt correspondent à ESHUTDOWN. Le résumé compte les messages initiaux, sans recompter les traces. Les deux interfaces hôtes Thunderbolt abandonnent au premier cycle après un délai annoncé de 1 023 ms. Ce délai est distinct des attentes xHCI. Un avertissement PCI signale la désactivation d’un périphérique xHCI déjà désactivé. Les erreurs D3cold concernent les ponts Thunderbolt. Le BCM43602 emprunte un autre port racine PCIe. Ces observations ne démontrent pas la cause du blocage Wi-Fi.
+
+Sur ce démarrage, l’identifiant USB 05ac:8600 associe iBridge au port 1-3. Le résumé suit le port uniquement. Un message de reset ne garantit pas sa réussite. Au troisième cycle, le message de suspension T1 manque lui aussi. L’absence de reprise ne suffit donc pas à incriminer le seul rappel de réveil.
+
+The 40 Thunderbolt errors correspond to ESHUTDOWN. The summary counts the original messages without counting stack traces again. Both Thunderbolt host interfaces gave up on the first cycle after a reported 1,023 ms, separately from the xHCI waits. PCI warned about disabling an already disabled xHCI device. D3cold errors affected Thunderbolt bridges. The BCM43602 uses a different PCIe root port. The cause of the Wi-Fi stall remains unknown.
+
+USB ID 05ac:8600 identified iBridge on port 1-3 during this boot. The summary tracks the port only. A reset message does not establish success. Both T1 suspend and resume messages were absent in cycle three, so the evidence cannot isolate the wake callback.
+
+### Linux 6.18.70
+
+Si le contrôleur est inaccessible, le chemin suivant peut expliquer les avertissements. La valeur interne de going_away n’a pas été mesurée. / This path can explain the warnings if the controller is inaccessible. The internal going_away flag was not measured.
+
+1. [nhi_resume_noirq](https://github.com/gregkh/linux/blob/v6.18.70/drivers/thunderbolt/nhi.c#L1054-L1078) → [tb_domain_resume_noirq](https://github.com/gregkh/linux/blob/v6.18.70/drivers/thunderbolt/domain.c#L553-L566)
+2. [tb_ring_start](https://github.com/gregkh/linux/blob/v6.18.70/drivers/thunderbolt/nhi.c#L687-L702) → [__tb_ring_enqueue](https://github.com/gregkh/linux/blob/v6.18.70/drivers/thunderbolt/nhi.c#L326-L339)
+3. [tb_cfg_read / tb_cfg_write](https://github.com/gregkh/linux/blob/v6.18.70/drivers/thunderbolt/ctl.c#L1120-L1159) · [pci_disable_device](https://github.com/gregkh/linux/blob/v6.18.70/drivers/pci/pci.c#L2249-L2257)
+
+## Candidate Alpine Ridge SXFP · Linux 6.18
+
+### Français
+
+Le système démarré présente deux domaines Thunderbolt. Chacun possède un pont amont Intel 8086:1578, une interface hôte 8086:15d2 et un xHCI 8086:15d4. Les deux liens racine sont revenus à 8 GT/s ×4 après redémarrage. Chaque interface hôte a un nœud ACPI NHI0. Cela ne prouve ni la présence de la méthode SXFP ni la cause exacte de la perte des liens après S3.
+
+La [proposition v4 de Francisco Beltrán Millalén](https://lore.kernel.org/r/20261103115104.13845-1-fbeltranmillalen@gmail.com) cible ce modèle. Son auteur rapporte des essais sur 6.18.49. Notre adaptation n’a pas été testée physiquement. La [discussion de revue](https://lore-kernel.gnuweeb.org/linux-usb/db829221-b918-4186-9600-d4198c637891%40mailbox.org/T/) signale notamment un risque de concurrence avec xHCI. Le [correctif alternatif de sauvegarde PCI](https://github.com/orospakr/linux-apple-alpine-ridge-suspend/tree/155ffe3a4a963bc8d84df72fa53f14eb16ea9a60) a été étudié séparément. Son module détache un pilote et s’arrête au premier pont. Il n’est pas utilisé.
+
+La variante remplace uniquement le module thunderbolt. Elle crée un lien d’ordonnancement de veille entre le xHCI intégré et son NHI sur le même commutateur, sans adresses de bus fixes. Elle intervient dans le gestionnaire logiciel sous le verrou du domaine, avant arrêt du canal. Le traitement exige un MacBookPro14,3, la topologie prévue, la méthode SXFP, une veille MEM via firmware et la fin de la phase noirq du xHCI. Elle vérifie que le bit 26 de CS_20 est effacé avant SXFP(0). Un échec de lecture, d’écriture ou de vérification empêche l’appel. Le paramètre de protection iBridge SOCW reste inchangé.
+
+**Risques.** Perte possible du réveil par branchement USB-C, de périphériques ou d’affichages externes. Le lien d’ordonnancement agit aussi sur les autres transitions de gestion d’énergie système. Une suspension directe du xHCI peut empêcher l’appel. Le succès de la méthode ACPI ne démontre pas la restauration du lien. Aucune conclusion directe pour le Wi-Fi, le son ou la Touch Bar.
+
+Aucun essai de veille automatique. Après autorisation distincte du démarrage, vérifier d’abord les deux messages « SXFP: xHCI sleep ordering established », le module effectivement chargé, les deux liens et les périphériques usuels. Si l’un des deux messages manque, arrêter la qualification avant la veille. Toute veille nécessite un accord séparé. Ne jamais reproduire les trois cycles, le rattachement HID ou une manipulation de pilote à chaud.
+
+### English
+
+Both Alpine Ridge domains have an Intel 8086:1578 upstream bridge, 8086:15d2 NHI and 8086:15d4 xHCI. Both root links showed 8 GT/s ×4 after reboot. The NHI0 ACPI nodes do not establish that SXFP exists. The v4 proposal linked above reports testing on a MacBookPro14,3 running 6.18.49. This adaptation is untested on hardware. The separate PCI save/restore shim was excluded because it detaches a driver and selects only one bridge.
+
+The experimental thunderbolt module orders each integrated xHCI before its NHI for suspend. The software connection manager runs the workaround under the domain lock while the control channel is available. It requires the exact DMI model and switch topology, firmware MEM sleep, an ordered xHCI through the noirq phase and the ACPI method. It skips SXFP(0) if clearing and verifying CS_20 bit 26 fails. The iBridge SOCW guard stays enabled.
+
+USB-C plug wake, external devices and displays may be lost. Ordering also affects other system PM transitions. Direct completion may skip the workaround. ACPI success cannot establish link recovery or explain Wi-Fi, audio or T1 failures. At an independently approved boot, verify two ordering messages, the loaded driver, both root links and normal peripherals. Stop before suspend if either message is missing. Sleep requires separate approval. Never repeat the three-cycle sequence or rebind HID.
+
+### Vérification hors matériel / Offline checks
+
+Option désactivée par défaut / Disabled by default: `hardware.macbookpro143.power.alpineRidgeSxfp`. Requiert le profil expérimental 6.18 / Requires the experimental 6.18 profile. Les autres noyaux sont réservés à la compilation / Other kernels are build-only.
+
+```bash
+nix build --no-link path:.#thunderbolt-sxfp{,-lts612,-stable73,-latest}
+nix build --no-link path:.#checks.x86_64-linux.{sxfp-guards,sxfp-resolution,profile}
+```
+
+Le résumé compte les messages par cycle dans `sxfp_completed`, `sxfp_skipped` et `sxfp_failed`. Zéro peut indiquer une condition préalable absente. / These counters count driver messages per cycle. Zero can mean a prerequisite was missing.
+
+## Génération 5 · un cycle S3 / Generation 5 · one S3 cycle
+
+**Qualification partielle.** Sur secteur, capot ouvert, sans périphérique USB-C externe hormis le chargeur, le démarrage était fonctionnel. Au réveil, la personne qui teste signale la perte de la Touch Bar et du son. Environ 20 s perçues, 14,8 s entre les messages noyau d’entrée et de sortie, alarme RTC prévue à 30 s. La sortie précède l’heure programmée. Ces intervalles ne mesurent pas la résidence exacte en S3. Source du réveil indéterminée.
+
+Deux appels SXFP terminés. Aucun message D3cold vers D0, ESHUTDOWN Thunderbolt, retrait xHCI, délai de commande Wi-Fi ou Oops détecté. Les deux xHCI signalent USBSTS 0x401 et une réinitialisation. Les deux liens racine sont revenus à 8 GT/s ×4. Aucun transfert USB externe testé. Le compteur external_xhci_reinitialized compte les contrôleurs distincts annonçant une réinitialisation, indépendamment des retraits.
+
+Le lien Wi-Fi est actif. iBridge a subi un reset USB et le pilote T1 a journalisé la suspension et la reprise. Le gestionnaire appletb est présent. PipeWire sélectionne la sortie analogique interne sans sourdine. La génération 5 utilise le CS8409 standard. Comparer ensuite la récupération GPIO en conservant les mêmes pilotes Thunderbolt et T1, sous réserve d’une autorisation distincte. Aucune manipulation HID à chaud.
+
+**Partial qualification.** On AC with the lid open and only the charger attached, the tester confirmed normal boot operation, then loss of Touch Bar and audio on wake. The tester estimated 20 s. Kernel entry and exit messages were 14.8 s apart, before the scheduled 30 s RTC alarm. These intervals do not measure exact S3 residency. Wake source unknown.
+
+Both SXFP calls completed. No D3cold transition errors, Thunderbolt ESHUTDOWN, xHCI removals, Wi-Fi command timeouts or Oops were detected. Both xHCIs reported USBSTS 0x401 and reinitialization. Both root links returned at 8 GT/s ×4. No external USB transfer was tested. The external_xhci_reinitialized counter tracks distinct controllers reporting reinitialization separately from removals.
+
+Wi-Fi link up. iBridge reset, both T1 sleep messages present and appletb still registered. PipeWire selected the unmuted internal analog sink. Generation 5 used standard CS8409. The next comparison keeps T1 and Thunderbolt unchanged and adds guarded GPIO recovery only, subject to separate approval. No live HID reattach.
