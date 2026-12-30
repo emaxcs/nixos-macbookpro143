@@ -12,12 +12,13 @@ stdenv.mkDerivation {
     kbuild="${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
     cc -Wall -Wextra -Werror -I${./.} ${../tests/btm.c} -o test-btm
     ./test-btm
+    bash ${../portable}/wifi.sh "$kbuild" "${kernel.src}" ${./.} ${if fem then "fem" else "btm"} \
+      ${lib.escapeShellArgs kernelModuleMakeFlags}
     ${lib.optionalString fem ''
-      cc -Wall -Wextra -Werror -I${./.} ${../tests/fem.c} -o test-fem
+      sed -n '/^#define BRCMF_CC_CHIPCTL_4360_DISCRETE_FEMCTRL_MODE/,/^}/p' brcmfmac/pcie.c > upstream-fem.inc
+      cc -Wall -Wextra -Werror -I. ${../tests/fem.c} -o test-fem
       ./test-fem
     ''}
-    bash ${../portable/wifi.sh} "$kbuild" "${kernel.src}" ${./.} ${if fem then "fem" else "btm"} \
-      ${lib.escapeShellArgs kernelModuleMakeFlags}
     cd brcmfmac
     test "$(modinfo -F vermagic brcmfmac.ko | cut -d' ' -f1)" = "${kernel.modDirVersion}"
   '';

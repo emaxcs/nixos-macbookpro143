@@ -36,7 +36,7 @@ Après connexion, ouvrir **Gestion de Touch ID** dans les applications GNOME ou 
 
 | Symptôme | Intervention et preuve |
 |---|---|
-| Broadcom BCM43602, perte du 5 GHz après S3 | Réponses aux transitions BSS et restauration du contrôle du frontal radio Apple avant le chargement du firmware. Trois reprises courtes à 5 GHz et une à 2,4 GHz réussies sur Linux 6.18.70. [Mesures](docs/S3-FIELD-TEST.md) |
+| Broadcom BCM43602, perte du 5 GHz après S3 | Réponses aux transitions BSS et restauration du contrôle du frontal radio Apple avant le chargement du firmware. [Correctif FEM Linux](docs/BCM43602-FEM.md) à requalifier. Avec le précédent pilote, trois reprises courtes à 5 GHz et une à 2,4 GHz réussies sur Linux 6.18.70. [Mesures](docs/S3-FIELD-TEST.md) |
 | Perte de son après veille | Le pilote Cirrus CS8409 surveille la perte d’état GPIO et réinitialise le chemin audio concerné. Haut-parleurs et micro testés, casque et très bas volume à requalifier. [Analyse](docs/RESUME-AUDIT.md) |
 | Touch Bar indisponible après reprise | Gestion des références HID, reprise USB et séquence ACPI SOCW encadrée. Ne jamais détacher puis rattacher iBridge à chaud. [Touch ID expérimental du profil complet](docs/TOUCH-ID.md). [Détails](docs/SOCW-RESUME.md) |
 | Erreurs PCIe Alpine Ridge | Séquencement SXFP ciblé. Les transferts Thunderbolt externes restent à tester. [Matrice](docs/HARDWARE.md) |

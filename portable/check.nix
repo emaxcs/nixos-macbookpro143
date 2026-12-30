@@ -27,7 +27,7 @@ in pkgs.stdenv.mkDerivation {
     export T1_SRC=${inputs.touchbar-src}
     export DRIVERS="audio t1 sxfp wifi"
     make ${pkgs.lib.escapeShellArgs kernelModuleMakeFlags} modules WORKTREE="$PWD/patched"
-    test -s patched/brcmfmac/mbp143-fem.h
+    grep -Fq "brcmf_pcie_43602_apple_femctrl(devinfo);" patched/brcmfmac/pcie.c
     export DESTDIR="$PWD/stage"
     mkdir stage
     make install

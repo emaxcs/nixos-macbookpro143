@@ -2,6 +2,8 @@
 
 ## main
 
+- [BCM43602](docs/BCM43602-FEM.md) - remplacement du code FEM local par le correctif Linux dab5da625c6c. BTM reste indépendant. / Replace local FEM code with Linux dab5da625c6c. Keep BTM separate.
+
 - GNOME et Touch Bar dès GDM, inscription Touch ID volontaire, préchargement après autorisation et trousseau existant. Mot de passe à la première connexion et en secours. Détection EFI en lecture seule par défaut.
 - GNOME and Touch Bar at GDM, optional Touch ID enrollment and warmup after approval with an existing keybag. Password at initial login and for fallback. EFI inspection is read-only by default.
 

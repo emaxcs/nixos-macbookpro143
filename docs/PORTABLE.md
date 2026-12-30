@@ -55,6 +55,6 @@ make -C "$KDIR" M="$WORKTREE/brcmfmac" modules
 make modules WORKTREE="$PWD/rebuild-$KVERSION"
 ```
 
-FR — Pour isoler le Wi-Fi, sélectionner seulement `DRIVERS=wifi`. [wifi.sh](../portable/wifi.sh) exige brcmfmac modulaire et PCIe, applique BTM puis FEM sans fuzz. Le module produit porte le nom du pilote standard. Ne pas installer les autres modules émis par Kbuild. Comparer les sources préparées à une copie propre et reporter les modifications dans les patches avant de relancer la matrice.
+FR — Pour isoler le Wi-Fi, sélectionner seulement `DRIVERS=wifi`. [wifi.sh](../portable/wifi.sh) exige brcmfmac modulaire et PCIe, applique BTM puis le [rétroportage FEM](BCM43602-FEM.md) sans fuzz si absent. Le module produit porte le nom du pilote standard. Ne pas installer les autres modules émis par Kbuild. Comparer les sources préparées à une copie propre et reporter les modifications dans les patches avant de relancer la matrice.
 
-EN — Use `DRIVERS=wifi` for Wi-Fi alone. The shared helper requires modular brcmfmac with PCIe and applies BTM then FEM without fuzz. Only package brcmfmac.ko from this subtree. Diff the edited sources against a clean preparation and update the shared patches before rerunning the matrix. A new `make modules` starts from the pins and will not pick up local edits.
+EN — Use `DRIVERS=wifi` for Wi-Fi alone. The shared helper requires modular brcmfmac with PCIe and applies BTM then the [FEM backport](BCM43602-FEM.md) without fuzz if absent. Only package brcmfmac.ko from this subtree. Diff the edited sources against a clean preparation and update the shared patches before rerunning the matrix. A new `make modules` starts from the pins and will not pick up local edits.

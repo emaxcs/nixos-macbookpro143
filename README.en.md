@@ -36,7 +36,7 @@ After signing in, open **Touch ID Manager** in GNOME or run `mbp143-touchid`. Ch
 
 | Symptom | Change and evidence |
 |---|---|
-| BCM43602 loses 5 GHz after S3 | BSS transition responses and Apple RF front-end restoration before firmware download. Three short 5 GHz resumes and one 2.4 GHz resume passed on Linux 6.18.70. [Measurements](docs/S3-FIELD-TEST.md) |
+| BCM43602 loses 5 GHz after S3 | BSS transition responses and Apple RF front-end restoration before firmware download. [Linux FEM backport](docs/BCM43602-FEM.md) awaits hardware testing. With the previous driver, three short 5 GHz resumes and one 2.4 GHz resume passed on Linux 6.18.70. [Measurements](docs/S3-FIELD-TEST.md) |
 | Audio lost after wake | Cirrus CS8409 GPIO state checks and conditional recovery. Speakers and microphone tested. Headsets and very low volume need more work. [Analysis](docs/RESUME-AUDIT.md) |
 | Missing Touch Bar | HID ownership fixes, USB resume and guarded ACPI SOCW calls. Never rebind iBridge live. [Experimental Touch ID in full](docs/TOUCH-ID.md). [Details](docs/SOCW-RESUME.md) |
 | Alpine Ridge PCIe errors | Targeted SXFP sequencing. External Thunderbolt transfers still require testing. [Matrix](docs/HARDWARE.md) |

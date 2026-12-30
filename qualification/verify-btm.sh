@@ -20,16 +20,13 @@ if [[ $trial == fem ]]; then
   [[ $(realpath "$active") == /nix/store/*-mbp143-brcmfmac-btm-6.18.70/* ]]
   stock=$(module /nix/var/nix/profiles/system-8-link brcmfmac)
   [[ $(< /sys/bus/pci/devices/0000:03:00.0/subsystem_vendor) == 0x106b ]]
-  [[ $(< /sys/bus/pci/devices/0000:03:00.0/subsystem_device) == 0x0173 ]]
+  [[ $(< /sys/bus/pci/devices/0000:03:00.0/subsystem_device) =~ ^0x(0173|0157|015a)$ ]]
 else
   [[ $trial == btm ]]
 fi
 testfile=$(module "$candidate" brcmfmac)
 [[ $stock == */kernel/* && $testfile == */updates/brcmfmac.ko.xz ]]
 [[ $(realpath "$testfile") == /nix/store/*-mbp143-brcmfmac-"$trial"-6.18.70/* ]]
-if [[ $trial == fem ]]; then
-  xz -dc "$testfile" | grep -aF 'mbp143-fem: restored' >/dev/null
-fi
 cmp "$stock" "$candidate/kernel-modules/${stock#*kernel-modules/}"
 for field in vermagic depends alias; do
   diff -u <(modinfo -F "$field" "$stock" | sort) <(modinfo -F "$field" "$testfile" | sort)

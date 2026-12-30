@@ -448,7 +448,7 @@
           touch "$out"
         '';
         scripts = pkgs.runCommand "mbp143-script-tests" {
-          nativeBuildInputs = [ pkgs.bash pkgs.shellcheck pkgs.python3 pkgs.util-linux ];
+          nativeBuildInputs = [ pkgs.bash pkgs.shellcheck pkgs.python3 pkgs.util-linux pkgs.patch ];
         } ''
           cp -r ${./.} source
           chmod -R u+w source

@@ -27,7 +27,7 @@ def summarize(lines):
                     first_connection_s=None, disconnects=0, local_reason3=0, assoc_status16=0,
                     wnm_imminent=0, tx_btm_refused=0, query_timeouts=0,
                     bss_changes=0, transition_reason12=0, firmware_loads=0,
-                    fem_restored=0, fem_already_set=0, fem_failed=0,
+                    fem_write_attempts=0,
                     reconnect_s=[], pending_disconnect=False)
 
     p = phase("boot", 0)
@@ -36,12 +36,8 @@ def summarize(lines):
     def driver_event(phase, line):
         if "brcmf_c_preinit_dcmds: Firmware: BCM43602" in line:
             phase["firmware_loads"] += 1
-        if "mbp143-fem: restored" in line:
-            phase["fem_restored"] += 1
-        if "mbp143-fem: already set" in line:
-            phase["fem_already_set"] += 1
-        if "mbp143-fem: readback failed" in line or "mbp143-fem: unavailable" in line:
-            phase["fem_failed"] += 1
+        if "setting discrete FEM control mode" in line:
+            phase["fem_write_attempts"] += 1
 
     for t, line in sorted(events, key=lambda event: event[0]):
         if "PM: suspend entry" in line:
@@ -57,7 +53,7 @@ def summarize(lines):
             lost = None
             sleeping = False
         if sleeping:
-            if "brcmf_c_preinit_dcmds:" in line or "mbp143-fem:" in line:
+            if "brcmf_c_preinit_dcmds:" in line or "setting discrete FEM control mode" in line:
                 deferred.append(line)
             continue
         driver_event(p, line)

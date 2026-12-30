@@ -20,6 +20,8 @@ jobs:
           persist-credentials: false
       - name: Reject private host files and wireless identifiers
         run: python3 .github/check-public-tree.py
+      - name: Check native FEM detection and backport idempotence
+        run: python3 -m unittest discover -s tests -p test_fem.py
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
       - name: Lock immutable inputs
         run: |

@@ -1,6 +1,8 @@
 # Consolidation du 27 décembre 2026 / Consolidation results
 
 
+[FEM Linux dab5da625c6c](BCM43602-FEM.md) - essais matériels à refaire / hardware retest pending.
+
 [Touch ID T1](TOUCH-ID.md) · Expérimental dans full, désactivé dans base / Experimental in full, disabled in base.
 [Matériel et limites / Hardware evidence](HARDWARE.md) · [Migration et rollback / Migration and rollback](GEN8.md) · [Kbuild](PORTABLE.md)
 

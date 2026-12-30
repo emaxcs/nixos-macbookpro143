@@ -1,6 +1,6 @@
 # Qualification matérielle / Hardware evidence
 
-MacBookPro14,3, Linux 6.18.70. [Mesures Wi-Fi / Wi-Fi evidence](S3-FIELD-TEST.md).
+MacBookPro14,3, Linux 6.18.70. Wi-Fi GEN 10 avant [FEM Linux](BCM43602-FEM.md) / Wi-Fi results predate the Linux FEM backport. [Mesures Wi-Fi / Wi-Fi evidence](S3-FIELD-TEST.md).
 
 | Matériel / feature | Preuve et limite / evidence and limit |
 |---|---|
