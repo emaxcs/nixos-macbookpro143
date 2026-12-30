@@ -31,9 +31,9 @@ class Socw(unittest.TestCase):
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(value)
 
-    def invoke(self, phase, action='suspend', result='0x0', cycle='a', kernel='6.18.70'):
+    def invoke(self, phase, action='suspend', result='0x0', cycle='a', kernel='6.18.70', stack='hid', guard=1):
         stub = 'tr() { printf "%s" "$REPLY"; }\n'
-        return subprocess.run(['bash', '-c', stub + self.script, 'hook', phase, action],
+        return subprocess.run(['bash', '-c', stub + self.script.replace('guard-t1-ncm t1ncm0', f'(exit {guard})'), 'hook', phase, action, stack],
                               env=dict(os.environ, KERNEL=kernel, REPLY=result,
                                        INVOCATION_ID=cycle * 32), capture_output=True).returncode
 
@@ -70,3 +70,16 @@ class Socw(unittest.TestCase):
         self.assertEqual(self.invoke('pre'), 0)
         self.assertNotEqual(self.invoke('post', result='Error'), 0)
         self.assertNotEqual(self.invoke('pre', cycle='b'), 0)
+
+    def test_t1bridge_pair(self):
+        for module in ('appletbdrm', 't1_cfgsel'):
+            (self.root / 'sys/module' / module).mkdir()
+        self.assertNotEqual(self.invoke('pre', stack='t1bridge', guard=0), 0)
+        (self.root / 'sys/module/apple_ibridge').rename(self.root / 'legacy')
+        self.assertNotEqual(self.invoke('pre', stack='t1bridge'), 0)
+        self.assertNotEqual(self.invoke('pre', stack='t1bridge', guard=0, kernel='6.18.71'), 0)
+        self.assertEqual(self.call.read_text(), '')
+        self.assertEqual(self.invoke('pre', stack='t1bridge', guard=0), 0)
+        self.assertTrue(self.call.read_text().endswith('0x0\n'))
+        self.assertEqual(self.invoke('post', stack='t1bridge'), 0)
+        self.assertTrue(self.call.read_text().endswith('0x1\n'))

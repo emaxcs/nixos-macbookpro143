@@ -1,0 +1,81 @@
+--- a/crates/t1-touchbar/src/builtin_renderer.rs
++++ b/crates/t1-touchbar/src/builtin_renderer.rs
+@@ -1289,6 +1289,19 @@
+     }
+ 
+     #[test]
++    fn fn_f3_then_return_to_normal_row() {
++        let mut interpreter = new_interpreter();
++        assert!(!interpreter.fn_pressed());
++        // The test surface is 130x20, not the native 2170x60 panel.
++        interpreter.ingest(&input(1, true, vec![contact(1, 35, 10)]), None).unwrap();
++        assert!(interpreter.fn_pressed());
++        let release = interpreter.ingest(&input(2, true, Vec::new()), None).unwrap();
++        assert_eq!(release.actions, vec![StockAction::Function(FunctionKey::F3)]);
++        interpreter.ingest(&input(3, false, Vec::new()), None).unwrap();
++        assert!(!interpreter.fn_pressed());
++    }
++
++    #[test]
+     fn hello_requires_render_input_keys_and_touch_id_cancellation() {
+         let encoded = wire::encode_client(
+             &Envelope {
+--- a/crates/t1-touchbar/src/stock_slice.rs
++++ b/crates/t1-touchbar/src/stock_slice.rs
+@@ -9,7 +9,8 @@
+ 
+ const NATIVE_WIDTH: u32 = 2_170;
+ const NATIVE_HEIGHT: u32 = 60;
+-const ACTIVE_RIGHT: u32 = NATIVE_WIDTH;
++// Preserve Escape at the physical left edge. Leave space beside Touch ID.
++const ACTIVE_RIGHT: u32 = NATIVE_WIDTH - 24;
+ const FUNCTION_SLOT_COUNT: u32 = 13;
+ const PLATE_Y: u32 = 0;
+ const PLATE_HEIGHT: u32 = 60;
+@@ -420,9 +421,10 @@
+             .map(|item| LaidOutControl {
+                 control: item.control,
+                 bounds: Rectangle {
+-                    x: self.scaled_x(item.x),
++                    x: scale(item.x, self.active_right(), NATIVE_WIDTH),
+                     y: self.scaled_y(PLATE_Y),
+-                    width: self.scaled_x(item.width).max(1),
++                    width: (scale(item.x + item.width, self.active_right(), NATIVE_WIDTH)
++                        - scale(item.x, self.active_right(), NATIVE_WIDTH)).max(1),
+                     height: self.scaled_y(PLATE_HEIGHT).max(1),
+                 },
+             })
+@@ -450,6 +452,7 @@
+         matches!(
+             control,
+             Control::MediaPrevious | Control::MediaPlayPause | Control::MediaNext
++                | Control::Mute | Control::VolumeDown | Control::VolumeUp
+         ) || self.control_available(control)
+     }
+ 
+@@ -611,8 +614,11 @@
+         assert_eq!(bar.escape_bounds().x, 0);
+         let items = bar.normal_controls();
+         assert_eq!(items.len(), 10);
+-        assert_eq!(items[0].bounds.x, 194);
+-        assert_eq!(items[9].bounds.x + items[9].bounds.width, NATIVE_WIDTH);
++        assert_eq!(items[0].bounds.x, 192);
++        assert_eq!(items[9].bounds.x + items[9].bounds.width, NATIVE_WIDTH - 24);
++        for function in [false, true] {
++            assert_eq!(bar.action_for_gesture(tap(2_160.0, 30.0), function), None);
++        }
+         for item in items {
+             let action = bar.action_at(
+                 DisplayContact::new(1, f64::from(item.bounds.x + item.bounds.width / 2), 30.0)
+@@ -633,6 +639,11 @@
+         )
+         .unwrap();
+         assert_eq!(full.normal_controls(), reduced.normal_controls());
++        for control in [Control::Mute, Control::VolumeDown, Control::VolumeUp] {
++            assert!(reduced.control_visible(control));
++            assert!(!reduced.control_available(control));
++        }
++        assert_eq!(reduced.action_for_gesture(tap(2_050.0, 30.0), false), None);
+         assert!(reduced.control_visible(Control::MediaPrevious));
+         assert!(!reduced.control_available(Control::MediaPrevious));
+         let media = full.normal_controls()[4].bounds;

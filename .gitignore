@@ -34,3 +34,12 @@ wifi-nvram.txt
 /hardware-configuration.nix
 /mbp143.nix
 **/brcmfmac43602-pcie*.txt
+
+# Private Apple provisioning and biometric state
+FDRData
+**/machine-data/
+**/catacombs/
+**/xart/
+keybag.state
+*.p12
+*.pfx

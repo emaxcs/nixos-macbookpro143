@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+[ "$1" = t1ncm0 ] || exit 1
+dev=/sys/class/net/t1ncm0/device
+[ "$(readlink -f "$dev/driver")" = /sys/bus/usb/drivers/apple_t1_ncm ]
+[ "$(cat "$dev/bInterfaceNumber")" = 04 ]
+[ "$(cat "$dev/../idVendor")" = 05ac ]
+[ "$(cat "$dev/../idProduct")" = 8600 ]
+[ "$(cat "$dev/../bConfigurationValue")" = 2 ]

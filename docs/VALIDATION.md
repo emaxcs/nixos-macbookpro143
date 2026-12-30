@@ -1,5 +1,9 @@
 # Qualification et rollback physique
 
+Pour le profil complet, vérifier le mot de passe avant toute inscription, puis le refus d’un doigt inconnu et le retour au mot de passe. Conserver une génération fonctionnelle et le verrou de la configuration précédente. Le mode HID historique et T1Bridge sont exclusifs.
+
+For full, verify password access before enrollment, then unknown-finger rejection and password fallback. Keep a working generation and its configuration lock. If needed, select that generation at boot and restore its configuration before rebuilding. Historical HID and T1Bridge are mutually exclusive. [Touch ID](TOUCH-ID.md#gnome-touch-id) · [EFI](BOOT-NEXT.md)
+
 [Protocole bilingue, collecte par cycle et seuils d’arrêt / Bilingual procedure, per-cycle capture and stop criteria](GEN8.md) · [Matrice / Matrix](HARDWARE.md)
 
 ## Avant toute migration

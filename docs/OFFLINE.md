@@ -1,5 +1,7 @@
 # Installation officielle NixOS — MacBookPro14,3 (2017, 15 pouces)
 
+Utiliser main pour le profil complet. Le kit de secours 0.2.1 sert uniquement à rétablir le réseau. Lire les [prérequis Apple et comptes](../README.md) et la [procédure d’inscription](TOUCH-ID.md#gnome-touch-id).
+
 Utiliser l’installateur officiel et conserver le projet local avec le verrou de l’hôte. Le profil complet inclut SOCW, SXFP et BCM43602 BTM/FEM.
 
 [English](https://github.com/emaxcs/nixos-macbookpro143/blob/main/docs/OFFLINE.en.md)
@@ -118,7 +120,7 @@ Dans un terminal ouvert dans le dossier USB, sur la configuration officielle non
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
+  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
   -- --full --country FR --nvram "$NVRAM" --boot
 ```
 
@@ -157,7 +159,7 @@ Dans le dossier de la clé USB :
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
+  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
   -- --root /mnt --full --country FR --nvram "$NVRAM"
 sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143
@@ -169,7 +171,7 @@ Omettre l'affectation et l'option NVRAM si inutiles. Le bootstrap prépare seule
 
 | Matériel | Intégration automatique | Validation physique restante |
 |---|---|---|
-| T1 / Touch Bar | Pilotes externes adaptés au noyau, garde ACPI, mode USB ; firmware Apple requis | Esc, Fn, touches, luminosité, média, redémarrages ; pas de Touch ID |
+| T1 / Touch Bar | T1Bridge, GDM, Touch ID, SOCW | Veille longue et démarrage à froid |
 | Audio Cirrus | Remplacement CS8409 construit depuis les sources verrouillées | Haut-parleurs, casque, micro, volume bas via audio du bureau |
 | GPU Intel / AMD | Pilotes natifs, pile graphique activée ; pas de commutation forcée ni patch ACPI global | Accélération, commutation, écran externe |
 | Wi-Fi / Bluetooth | Contournement brcmfmac, pays, NVRAM locale facultative ; Bluetooth natif activé | 2,4/5 GHz, DHCP/DNS, appairage et reprise |

@@ -1,0 +1,88 @@
+SPDX-License-Identifier: GPL-2.0-only
+Restrict T1 to the lab host and omit all recovery/reset registration.
+
+--- a/kernel/t1-cfgsel/t1_cfgsel.c
++++ b/kernel/t1-cfgsel/t1_cfgsel.c
+@@ -5,6 +5,7 @@
+  */
+ 
+ #include <linux/module.h>
++#include <linux/dmi.h>
+ #include <linux/usb.h>
+ #include <linux/usb/cdc.h>
+ 
+@@ -25,8 +26,6 @@
+ 
+ #define T1_SEP_SUBCLASS 0xf9
+ #define T1_SEP_PROTOCOL 0x11
+-
+-#include "t1_recovery_reset.h"
+ 
+ static const struct usb_host_interface *
+ t1_cfgsel_find_altsetting(const struct usb_host_config *config,
+@@ -140,9 +139,5 @@
+ 	{ }
+ };
+-MODULE_DEVICE_TABLE(usb, t1_cfgsel_devices);
+-/* Recovery-mode machines also need the guarded reset interface loaded. */
+-MODULE_ALIAS("usb:v05ACp1281d*dc*dsc*dp*ic*isc*ip*in*");
+-
+ static struct usb_device_driver t1_cfgsel_driver = {
+ 	.name = "t1bridge-cfgselector",
+ 	.choose_configuration = t1_cfgsel_choose_configuration,
+@@ -153,19 +148,23 @@
+ 
++/* Never take over an already enumerated bridge from the live HID stack. */
++static int t1_cfgsel_present(struct usb_device *udev, void *data)
++{
++	return le16_to_cpu(udev->descriptor.idVendor) == APPLE_VENDOR_ID &&
++	       le16_to_cpu(udev->descriptor.idProduct) == APPLE_T1_IBRIDGE_PRODUCT_ID;
++}
++
+ static int __init t1_cfgsel_init(void)
+ {
+-	int result = usb_register_device_driver(&t1_cfgsel_driver, THIS_MODULE);
+-
+-	if (result)
+-		return result;
+-	result = t1_recovery_register();
+-	if (result)
+-		usb_deregister_device_driver(&t1_cfgsel_driver);
+-	return result;
++	if (!dmi_match(DMI_SYS_VENDOR, "Apple Inc.") ||
++	    !dmi_match(DMI_PRODUCT_NAME, "MacBookPro14,3"))
++		return -ENODEV;
++	if (usb_for_each_dev(NULL, t1_cfgsel_present))
++		return -EBUSY;
++	return usb_register_device_driver(&t1_cfgsel_driver, THIS_MODULE);
+ }
+ 
+ static void __exit t1_cfgsel_exit(void)
+ {
+-	t1_recovery_unregister();
+ 	usb_deregister_device_driver(&t1_cfgsel_driver);
+ }
+ 
+--- a/kernel/apple-t1-ncm/apple_t1_ncm.c
++++ b/kernel/apple-t1-ncm/apple_t1_ncm.c
+@@ -1,6 +1,7 @@
+ /* Apple T1 private CDC-NCM adapter. */
+ 
+ #include <linux/module.h>
++#include <linux/dmi.h>
+ #include <linux/usb.h>
+ #include <linux/usb/cdc.h>
+ #include <linux/usb/cdc_ncm.h>
+@@ -13,6 +14,12 @@
+ static int apple_t1_ncm_bind(struct usbnet *device,
+ 			     struct usb_interface *interface)
+ {
++	if (!dmi_match(DMI_SYS_VENDOR, "Apple Inc.") ||
++	    !dmi_match(DMI_PRODUCT_NAME, "MacBookPro14,3"))
++		return -ENODEV;
++	if (!device->udev->actconfig ||
++	    device->udev->actconfig->desc.bConfigurationValue != 2)
++		return -ENODEV;
+ 	return cdc_ncm_bind_common(device, interface,
+ 				   CDC_NCM_DATA_ALTSETTING_NCM, 0);
+ }

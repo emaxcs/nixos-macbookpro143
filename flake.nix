@@ -45,6 +45,29 @@
         ];
       };
       baseline = testSystem {};
+      t1Lab = testSystem {
+        imports = [ ./modules/touchid.nix ];
+        hardware.macbookpro143 = {
+          experimentalAcknowledged = true;
+          touchId = { enable = true; bootLab = true; biometrics = true; };
+        };
+      };
+      sudoLab = (t1Lab.extendModules { modules = [ {
+        users.users.t1fixture.isNormalUser = true;
+        security.sudo.enable = true;
+        hardware.macbookpro143.touchId = {
+          enrollmentUser = "t1fixture";
+          pam.sudo = true;
+        };
+      } ]; }).config;
+      polkitLab = (t1Lab.extendModules { modules = [ {
+        users.users.t1fixture.isNormalUser = true;
+        hardware.macbookpro143.touchId = {
+          enrollmentUser = "t1fixture";
+          pam.polkit = true;
+        };
+      } ]; }).config;
+      sudoFixture = pkgs.writeText "t1-sudo-test.pam" sudoLab.security.pam.services.sudo.text;
       candidate = testSystem {
         hardware.macbookpro143 = {
           experimentalAcknowledged = true;
@@ -57,6 +80,10 @@
           wifi.nvramFile = ./tests/fixtures/synthetic-nvram.txt;
         };
       };
+      lidCandidate = candidate.extendModules {
+        modules = [ { hardware.macbookpro143.power.suppressOpenLidWake = true; } ];
+      };
+      lidService = lidCandidate.config.systemd.services.systemd-suspend.serviceConfig;
       alpineCandidate = candidate.extendModules {
         modules = [ { hardware.macbookpro143.power.alpineRidgeSxfp = true; } ];
       };
@@ -97,6 +124,10 @@
           candidate.config.systemd.services.systemd-suspend.serviceConfig.ExecStopPost;
         assert candidate.config.hardware.macbookpro143.power.nvmeD3coldWorkaround;
         assert !candidate.config.hardware.macbookpro143.power.s2idle;
+        assert !candidate.config.hardware.macbookpro143.power.suppressOpenLidWake;
+        assert builtins.length lidService.ExecStartPre == 2 && builtins.length lidService.ExecStopPost == 2;
+        assert nixpkgs.lib.hasSuffix "/mbp143-lid-wake pre suspend" (builtins.head lidService.ExecStartPre);
+        assert nixpkgs.lib.hasSuffix "/mbp143-lid-wake post suspend" (builtins.head lidService.ExecStopPost);
         assert !candidate.config.hardware.macbookpro143.power.alpineRidgeSxfp;
         assert !(builtins.elem drivers.thunderbolt-sxfp candidate.config.boot.extraModulePackages);
         assert builtins.elem drivers.thunderbolt-sxfp alpineCandidate.config.boot.extraModulePackages;
@@ -115,10 +146,40 @@
         description = "Integrate the hardware profile into an official NixOS installation";
       };
       templates.default = self.templates.official-install;
-      nixosModules.default = profile;
-      nixosModules.full = { imports = [ profile ./modules/full.nix ]; };
+      nixosModules.base = profile;
+      nixosModules.default = self.nixosModules.full;
+      nixosModules.touchid = ./modules/touchid.nix;
+      nixosModules.full = { imports = [ profile ./modules/gnome-touchid.nix ]; };
+      nixosModules.gnomeTouchId = self.nixosModules.full;
       nixosModules.macbookpro143 = profile;
-      packages.${system} = drivers // {
+      packages.${system} = (import ./touchid { inherit pkgs; }) // drivers // nixpkgs.lib.optionalAttrs (kp.kernel.modDirVersion == "6.18.70") {
+        touchid-reader-test = let
+          conf = pkgs.writeTextDir "t1-reader" ''
+            auth required ${self.packages.${system}.touchid-pam}/lib/security/pam_fprintd.so max-tries=1 timeout=10
+          '';
+        in pkgs.runCommandCC "touchid-reader-test" {
+          buildInputs = [ pkgs.pam ];
+          meta.mainProgram = "touchid-reader-test";
+        } ''
+          mkdir -p "$out/bin"
+          cc -Wall -Wextra -Werror -DCONF='"${conf}"' ${./touchid/pam-reader.c} -lpam -o "$out/bin/touchid-reader-test"
+        '';
+        touchid-password-test = pkgs.runCommandCC "touchid-password-test" {
+          buildInputs = [ pkgs.pam ];
+        } ''
+          mkdir -p "$out/bin"
+          cc -Wall -Wextra -Werror ${./touchid/pam-password.c} -lpam -o "$out/check"
+          cc -Wall -Wextra -Werror -fPIC -shared ${./touchid/pam-maxtries.c} -o "$out/maxtries.so"
+          sed -E "s|^auth sufficient [^ ]+/pam_fprintd.so .*|auth sufficient $out/maxtries.so|" ${sudoFixture} > "$out/rejected"
+          cat >"$out/bin/touchid-password-test" <<EOF2
+          #!${pkgs.runtimeShell}
+          export PATH=${pkgs.lib.makeBinPath [ pkgs.bubblewrap pkgs.coreutils pkgs.gnugrep ]}
+          exec ${pkgs.runtimeShell} ${./touchid/pam-password.sh} "$out/check" ${sudoFixture} ${pkgs.pam} ${pkgs.openssl.bin}
+          EOF2
+          chmod 0555 "$out/bin/touchid-password-test"
+        '';
+        early-wake-lab = kp.callPackage ./qualification/early-wake {};
+      } // {
         brcmfmac-fem-lab = kp.callPackage ./packages/brcmfmac-btm.nix { fem = true; };
         brcmfmac-btm-lab = kp.callPackage ./packages/brcmfmac-btm.nix {};
         portable = portable kp;
@@ -147,10 +208,10 @@
               path = ./.;
               filter = path: type:
                 let name = baseNameOf path; in
-                !(builtins.elem name [ ".git" ".codex" ".agents" ".aws" "private" "__pycache__" "result" "build" ]) &&
+                !(builtins.elem name [ ".git" ".codex" ".agents" ".aws" "private" "FDRData" "machine-data" "keybag.state" "catacombs" "xart" "__pycache__" "result" "build" ]) &&
                 !(nixpkgs.lib.hasPrefix ".env" name) &&
                 !(builtins.any (suffix: nixpkgs.lib.hasSuffix suffix name)
-                  [ ".nvram" ".log" ".trace" ".bundle" ".pem" ".key" ".memboot" ".raw"
+                  [ ".nvram" ".log" ".trace" ".bundle" ".pem" ".key" ".memboot" ".raw" ".p12" ".pfx" ".pcap" ".pcapng"
                     ".zip" ".tar.gz" ".tar.xz" ".aml" ".dsl" ".bak" ".rej" ]) &&
                 !(nixpkgs.lib.hasPrefix "brcmfmac43602-pcie" name) &&
                 name != "wifi-nvram.txt" && type != "symlink";
@@ -175,8 +236,91 @@
         program = "${self.packages.${system}.bootstrap}/bin/mbp143-bootstrap";
       };
       checks.${system} = {
+        touchid-pam-failure = pkgs.runCommandCC "touchid-pam-failure" {
+          buildInputs = [ pkgs.pam ];
+        } ''
+          cc -Wall -Wextra -Werror ${./touchid/pam-failure.c} -lpam -o check
+          module=${self.packages.${system}.touchid-pam}/lib/security/pam_fprintd.so
+          test -s "$module"
+          mkdir conf
+          cat >fallback <<EOF2
+          #!${pkgs.runtimeShell}
+          : >"$PWD/reached"
+          exit 1
+          EOF2
+          chmod 700 fallback
+          cat >conf/t1-failure <<EOF2
+          auth sufficient $module max-tries=1 timeout=10
+          auth optional ${pkgs.pam}/lib/security/pam_exec.so $PWD/fallback
+          auth required ${pkgs.pam}/lib/security/pam_deny.so
+          EOF2
+          unset DBUS_SESSION_BUS_ADDRESS
+          timeout 15 ./check "$PWD/conf"
+          test -e reached
+          mv reached no-bus
+          timeout 15 ${pkgs.dbus}/bin/dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf --dbus-daemon=${pkgs.dbus}/bin/dbus-daemon -- ./check "$PWD/conf"
+          test -e reached
+          export PYTHONPATH=${pkgs.python3Packages.pygobject3}/${pkgs.python3.sitePackages}
+          export GI_TYPELIB_PATH=${pkgs.glib.out}/lib/girepository-1.0
+          timeout 20 ${pkgs.dbus}/bin/dbus-run-session --config-file=${pkgs.dbus}/share/dbus-1/session.conf --dbus-daemon=${pkgs.dbus}/bin/dbus-daemon -- ${pkgs.python3}/bin/python3 ${./touchid/pam-errors.py}
+          test -e reached
+          touch "$out"
+        '';
+        touchid-guards = let
+          c = t1Lab.config;
+          first = (t1Lab.extendModules { modules = [ {
+            users.users.fixture.isNormalUser = true;
+            hardware.macbookpro143.touchId.enrollmentUser = "fixture";
+          } ]; }).config;
+          auto = (t1Lab.extendModules { modules = [ { hardware.macbookpro143.touchId.autoApproveExisting = true; } ]; }).config;
+          u = c.system.build.touchIdUnits;
+          importer = c.systemd.services.mbp143-t1-calibration;
+        in assert !c.services.fprintd.enable && !c.services.fprintd.enablePam;
+           assert !(nixpkgs.lib.hasInfix "pam_fprintd.so" c.security.pam.services.sudo.text);
+           assert !(builtins.any (name: name != "sudo" &&
+             nixpkgs.lib.hasInfix "pam_fprintd.so" sudoLab.security.pam.services.${name}.text)
+             (builtins.attrNames sudoLab.security.pam.services));
+           assert !(builtins.any (name: name != "polkit-1" &&
+             nixpkgs.lib.hasInfix "pam_fprintd.so" polkitLab.security.pam.services.${name}.text)
+             (builtins.attrNames polkitLab.security.pam.services));
+           assert (nixpkgs.lib.hasInfix "pam_fprintd.so max-tries=1 timeout=10" polkitLab.security.pam.services.polkit-1.text);
+           assert !(c.systemd.services ? mbp143-t1-approve);
+           assert first.systemd.services.mbp143-t1-approve.unitConfig.ConditionFileNotEmpty == [ "/var/lib/t1bridge/machine-data/calibration.fscl" ];
+           assert first.systemd.timers.mbp143-t1-approve.timerConfig.OnBootSec == "25s";
+           assert nixpkgs.lib.hasInfix "polkit.Result.AUTH_ADMIN" first.security.polkit.extraConfig;
+           assert !(builtins.any (s: s.fprintAuth) (builtins.attrValues first.security.pam.services));
+           assert auto.systemd.services.mbp143-t1-approve.serviceConfig.RemainAfterExit;
+           assert builtins.length auto.systemd.services.mbp143-t1-approve.unitConfig.ConditionFileNotEmpty == 2;
+           assert !(builtins.any (s: s.fprintAuth) (builtins.attrValues auto.security.pam.services));
+           assert importer.serviceConfig.IPAddressDeny == "any";
+           assert importer.serviceConfig.IPAddressAllow == "fe80::/10";
+           assert importer.serviceConfig.ReadOnlyPaths == [ "/boot" ];
+           assert importer.unitConfig.ConditionPathExists == "!/var/lib/t1bridge/machine-data/calibration.fscl";
+           assert !(baseline.config.systemd.services ? mbp143-t1-calibration);
+           assert !(builtins.any (s: s.fprintAuth) (builtins.attrValues c.security.pam.services));
+           assert builtins.elem "t1_cfgsel" c.boot.initrd.kernelModules;
+           pkgs.runCommand "t1-lab-guards" {} ''
+             grep -q "ConditionFileNotEmpty=/var/lib/t1bridge/touch-id/keybag.state" ${auto.systemd.units."mbp143-t1-approve.service".unit}/mbp143-t1-approve.service
+             grep -q 'pam_succeed_if.so quiet user = t1fixture' ${sudoFixture}
+             grep -q 'pam_fprintd.so max-tries=1 timeout=10' ${sudoFixture}
+             grep -q '^auth sufficient .*pam_unix.so' ${sudoFixture}
+             cd ${u}/lib/systemd/system
+             test ! -e t1bridge-import.service
+             for socket in t1-touchid-auth.socket t1bridge-fingerprint.socket; do
+               grep -qx SocketMode=0600 "$socket"
+               grep -qx SocketGroup=root "$socket"
+               grep -qx ConditionPathExists=/run/t1-lab-approved "$socket"
+             done
+             grep -qx 'Requires=nftables.service' t1-ncm-ready@.service
+             grep -qx 'IPAddressDeny=any' t1-xart-storage@.service
+             touch "$out"
+           '';
         brcmfmac-fem-lab = self.packages.${system}.brcmfmac-fem-lab;
         brcmfmac-btm-lab = self.packages.${system}.brcmfmac-btm-lab;
+        lid-wake-hook = pkgs.runCommand "mbp143-lid-wake-check" {} ''
+          test -x ${builtins.head (nixpkgs.lib.splitString " " (builtins.head lidService.ExecStartPre))}
+          touch "$out"
+        '';
         t1-socw-hook = pkgs.runCommand "mbp143-t1-socw-hook" { nativeBuildInputs = [ pkgs.shellcheck ]; } ''
           shellcheck ${./scripts/t1-socw-sleep-hook.sh}
           touch "$out"
@@ -233,6 +377,45 @@
         '';
         inherit (drivers) touchbar cs8409;
         profile = guard;
+        touchid-install = let
+          fresh = testSystem {
+            imports = [ ./modules/gnome-touchid.nix ];
+            users.users.fixture.isNormalUser = true;
+          };
+          c = fresh.config;
+          cold = (fresh.extendModules { modules = [ {
+            hardware.macbookpro143.touchId.warmup = false;
+          } ]; }).config;
+          prep = c.systemd.services.mbp143-t1-warmup;
+          multi = fresh.extendModules { modules = [ { users.users.second.isNormalUser = true; } ]; };
+          chosen = multi.extendModules { modules = [ { hardware.macbookpro143.touchId.enrollmentUser = "second"; } ]; };
+          empty = testSystem { imports = [ ./modules/gnome-touchid.nix ]; };
+          hasReader = name: nixpkgs.lib.hasInfix "pam_fprintd.so max-tries=1 timeout=10" c.security.pam.services.${name}.text;
+        in assert !(cold.systemd.services ? mbp143-t1-warmup);
+           assert !(c.systemd.services ? mbp143-boot-next);
+           assert c.hardware.macbookpro143.audio.enable && c.hardware.macbookpro143.power.alpineRidgeSxfp;
+           assert c.hardware.macbookpro143.touchId.experimentalSocw && c.hardware.macbookpro143.touchId.wakeDisplay;
+           assert c.boot.loader.systemd-boot.configurationLimit == 3;
+           assert builtins.any (m: nixpkgs.lib.hasPrefix "mbp143-brcmfmac-fem-" m.name) c.boot.extraModulePackages;
+           assert prep.wantedBy == [ "mbp143-t1-approve.service" ];
+           assert builtins.elem "mbp143-t1-approve.service" prep.after;
+           assert prep.unitConfig.ConditionFileNotEmpty == "/var/lib/t1bridge/touch-id/keybag.state";
+           assert prep.unitConfig.ConditionPathExists == "/run/t1-lab-approved";
+           assert nixpkgs.lib.hasSuffix " --no-block --job-mode=fail start t1-xart-storage@t1ncm0.service" prep.serviceConfig.ExecStart;
+           assert empty.config.hardware.macbookpro143.touchId.enrollmentUser == null;
+           assert multi.config.hardware.macbookpro143.touchId.enrollmentUser == null;
+           assert chosen.config.hardware.macbookpro143.touchId.rendererUsers == [ "second" ];
+           assert builtins.all hasReader [ "gdm-fingerprint" "sudo" "polkit-1" ];
+           assert !(builtins.any hasReader [ "gdm-password" "login" ]);
+           assert !c.hardware.macbookpro143.touchbar.enable && c.hardware.macbookpro143.touchId.autoImport;
+           assert builtins.any (p: (p.pname or "") == "mbp143-touchid-manager") c.environment.systemPackages;
+           assert c.hardware.macbookpro143.touchId.rendererUsers == [ "fixture" ];
+           assert builtins.elem "gdm-greeter" c.users.groups.t1bridge.members;
+           assert c.systemd.user.services.t1-touchbar.unitConfig.ConditionGroup == "t1bridge";
+           assert c.systemd.user.services.t1-touchbar.environment ? T1BRIDGE_DESKTOP_PROVIDER;
+           assert !(builtins.elem "gdm" c.users.groups.t1bridge.members);
+           assert builtins.all (a: a.assertion) c.assertions;
+           pkgs.runCommand "touchid-install-check" {} "touch $out";
         wifi-firmware-layout = pkgs.runCommand "mbp143-wifi-firmware-layout" {
           nativeBuildInputs = [ pkgs.zstd pkgs.xz ];
         } ''
@@ -270,7 +453,7 @@
           cp -r ${./.} source
           chmod -R u+w source
           cd source
-          shellcheck scripts/*.sh portable/*.sh qualification/*.sh offline/*.sh release/*.sh
+          shellcheck touchid/gnome/provider touchid/*.sh touchid/guard-t1-ncm scripts/*.sh portable/*.sh qualification/*.sh offline/*.sh release/*.sh
           python3 -m unittest discover -s tests -v
           touch "$out"
         '';

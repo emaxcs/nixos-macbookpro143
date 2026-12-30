@@ -18,8 +18,9 @@ in {
   assertions = [{
     assertion = release == "6.18.70" &&
       config.hardware.macbookpro143.experimentalAcknowledged &&
-      config.hardware.macbookpro143.touchbar.socwResume;
-    message = "BCM43602 qualification requires the acknowledged GEN 8 Linux 6.18.70 host.";
+      (config.hardware.macbookpro143.touchbar.socwResume ||
+       (fem && (config.hardware.macbookpro143.touchId.experimentalSocw or false)));
+    message = "BCM43602 qualification requires the acknowledged Linux 6.18.70 host with T1 SOCW.";
   }];
   boot.extraModulePackages = [ candidate ];
 }

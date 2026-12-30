@@ -4,7 +4,11 @@
 
 Ce dépôt fournit un profil NixOS pour le **MacBookPro14,3 Intel A1707 avec puce T1**, un kit Wi-Fi pour l’installateur officiel et les correctifs à recompiler avec Kbuild. Vérifier le modèle dans macOS avec `sysctl -n hw.model`. Le modèle 13 pouces et les machines T2 ne sont pas couverts.
 
-## Installer la version 0.2.1
+**Profil complet sur main · NixOS 26.11, Linux 6.18.70.** GNOME, GDM, Touch Bar via T1Bridge et Touch ID expérimental pour sudo, Polkit et le déverrouillage. La première connexion exige le mot de passe. [Inscription volontaire sous GNOME ou Bash](docs/TOUCH-ID.md#gnome-touch-id). Choisir `nixosModules.base` pour une intégration manuelle sans biométrie.
+
+## Installer depuis main
+
+Conserver les fichiers Apple originaux `combined.memboot` et `FDRData` dans `/boot/EFI/APPLE/EMBEDDEDOS`. Ne pas les partager. Créer un compte normal avec mot de passe. Avec plusieurs comptes, remplacer `--full` par `--gnome-touchid UTILISATEUR`. Les téléchargements 0.2.1 ci-dessous servent au secours Wi-Fi. Le bootstrap copie les sources localement et verrouille les dépendances. Pour reproduire une installation, remplacer `main` par le même identifiant de commit.
 
 1. Sauvegarder macOS, les données et l’EFI. Garder le fichier Apple `EFI/APPLE/EMBEDDEDOS/combined.memboot`. Préférer un disque externe pour un premier essai.
 2. Sur macOS, suivre le [guide USB](docs/OFFLINE.md). Télécharger le [script macOS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/prepare-macos.sh) et les [sommes SHA-256](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/SHA256SUMS), ou le [ZIP de secours](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-offline-wifi.zip). Conserver la calibration de la carte en privé.
@@ -13,7 +17,7 @@ Ce dépôt fournit un profil NixOS pour le **MacBookPro14,3 Intel A1707 avec puc
 
 ```bash
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
+  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
   -- --full --country FR
 ```
 
@@ -26,21 +30,25 @@ sudo nixos-rebuild boot --flake path:/etc/nixos#macbookpro143
 
 Pour un flake existant, importer `mbp143.nixosModules.full` une seule fois avec le noyau épinglé. Le profil de base reste disponible pour une intégration manuelle. `--wifi` conserve le pilote standard et prépare uniquement le contournement réseau. Le profil complet emploie des modules externes non signés. Ne pas désactiver les protections pour les charger.
 
+Après connexion, ouvrir **Gestion de Touch ID** dans les applications GNOME ou lancer `mbp143-touchid`. Choisir un doigt pour l’inscrire, suivre la progression, puis tester la reconnaissance et le refus. Le gestionnaire permet aussi de supprimer une empreinte et de consulter les services PAM.
+
 ## Ce qui a changé
 
 | Symptôme | Intervention et preuve |
 |---|---|
 | Broadcom BCM43602, perte du 5 GHz après S3 | Réponses aux transitions BSS et restauration du contrôle du frontal radio Apple avant le chargement du firmware. Trois reprises courtes à 5 GHz et une à 2,4 GHz réussies sur Linux 6.18.70. [Mesures](docs/S3-FIELD-TEST.md) |
 | Perte de son après veille | Le pilote Cirrus CS8409 surveille la perte d’état GPIO et réinitialise le chemin audio concerné. Haut-parleurs et micro testés, casque et très bas volume à requalifier. [Analyse](docs/RESUME-AUDIT.md) |
-| Touch Bar indisponible après reprise | Gestion des références HID, reprise USB et séquence ACPI SOCW encadrée. Ne jamais détacher puis rattacher iBridge à chaud. Touch ID non pris en charge. [Détails](docs/SOCW-RESUME.md) |
+| Touch Bar indisponible après reprise | Gestion des références HID, reprise USB et séquence ACPI SOCW encadrée. Ne jamais détacher puis rattacher iBridge à chaud. [Touch ID expérimental du profil complet](docs/TOUCH-ID.md). [Détails](docs/SOCW-RESUME.md) |
 | Erreurs PCIe Alpine Ridge | Séquencement SXFP ciblé. Les transferts Thunderbolt externes restent à tester. [Matrice](docs/HARDWARE.md) |
 
 **Limites.** Les veilles observées ont duré environ 3 à 4 secondes. Le réveil automatique prématuré, les veilles longues, l’autonomie et une installation neuve de bout en bout restent à vérifier. Les numéros GEN dans les journaux sont des générations locales, indépendantes de la version publiée.
 
 ## Maintenir et revenir en arrière
 
-- [Compiler sur Linux sans Nix](docs/PORTABLE.md) · [Correctifs et architecture](docs/DRIVER-PORTING-FR-EN.md) · [Sources](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-sources.tar.gz)
+- [Compiler sur Linux sans Nix](docs/PORTABLE.md) · [Correctifs et architecture](docs/DRIVER-PORTING-FR-EN.md) · [Sources Kbuild 0.2.1](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-sources.tar.gz)
 - [Compatibilité des noyaux](docs/STATUS.md) · [Journal des changements](CHANGELOG.md) · [Audit](docs/AUDIT.md)
 - [Diagnostic et retour arrière](docs/VALIDATION.md). En cas de régression, sélectionner la génération précédente au démarrage puis restaurer la configuration et son verrou. Ne pas supprimer la génération de secours.
 
-Code original sous MIT. Pilotes et correctifs sous GPLv2 ou ISC selon les fichiers. Le ZIP ne contient aucun firmware. Téléchargement local facultatif avec `--firmware`. [Licences](LICENSES.md)
+Code original sous MIT sauf exceptions, dont le gestionnaire Touch ID sous GPL-2.0-or-later. Pilotes et correctifs sous GPLv2 ou ISC selon les fichiers. Le ZIP ne contient aucun firmware. Téléchargement local facultatif avec `--firmware`. [Licences](LICENSES.md)
+
+[Choix du chargeur au prochain démarrage (Apple EFI et OpenCore)](docs/BOOT-NEXT.md)

@@ -12,7 +12,7 @@ class Publication(unittest.TestCase):
     def test_synthetic_private_patterns(self):
         for sample in [b'Live' + b'box-' + b'ABCD', b'ssid' + b'=example',
                        b':'.join([b'ab'] * 6), b'serial' + b'=TEST01234',
-                       b'/ho' + b'me/user/file', b'ghp_' + b'X' * 40]:
+                       b'/ho' + b'me/user/file', b'ghp_' + b'X' * 40, b'machine-id=' + b'a' * 32]:
             self.assertTrue(list(audit.problems(Path('docs/report.md'), sample)))
 
     def test_host_files(self):

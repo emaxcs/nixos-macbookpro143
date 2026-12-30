@@ -1,0 +1,19 @@
+SPDX-License-Identifier: GPL-2.0-or-later
+T1Bridge: keep validation of the selected finger but never name it in PAM.
+Reuse fprintd's existing translated prompt. No change to VerifyStart.
+
+--- a/pam/pam_fprintd.c
++++ b/pam/pam_fprintd.c
+@@ -319,9 +319,10 @@
+       data->result = strdup ("Protocol error with fprintd!");
+       return 0;
+     }
++  /* Do not disclose the selected finger in desktop or terminal prompts. */
+   if (debug)
+-    pam_syslog (data->pamh, LOG_DEBUG, "verify_finger_selected %s", msg);
+-  send_info_msg (data->pamh, msg);
++    pam_syslog (data->pamh, LOG_DEBUG, "verify_finger_selected");
++  send_info_msg (data->pamh, _("Place your finger on the fingerprint reader"));
+ 
+   return 0;
+ }

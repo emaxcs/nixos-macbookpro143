@@ -1,5 +1,7 @@
 # Consolidation du 27 décembre 2026 / Consolidation results
 
+
+[Touch ID T1](TOUCH-ID.md) · Expérimental dans full, désactivé dans base / Experimental in full, disabled in base.
 [Matériel et limites / Hardware evidence](HARDWARE.md) · [Migration et rollback / Migration and rollback](GEN8.md) · [Kbuild](PORTABLE.md)
 
 | Linux | Patch sans fuzz / no fuzz | Nix T1, CS8409 ± GPIO, SXFP | Kbuild incl. brcmfmac, vermagic, DESTDIR | Machine |

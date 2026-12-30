@@ -1,4 +1,4 @@
-# Import inputs.mbp143.nixosModules.default in your existing system flake.
+# Import inputs.mbp143.nixosModules.base in your existing system flake.
 # This is a fragment, not a complete installation or disk configuration.
 { ... }:
 {

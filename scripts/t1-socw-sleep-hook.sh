@@ -15,7 +15,13 @@ flock -n 9 || fail "another call in progress"
 if [[ $phase == pre ]]; then
   [[ ! -e $state ]] || fail "unresolved previous cycle"
   [[ $(< /sys/power/mem_sleep) == *'[deep]'* ]] || fail "deep sleep required"
-  [[ $(< /sys/module/apple_ibridge/parameters/skip_acpi_power) == 1 ]] || fail "iBridge safeguard absent"
+  if [[ ${3:-hid} == t1bridge ]]; then
+    [[ $(uname -r) == 6.18.70 && ! -d /sys/module/apple_ibridge ]] || fail "unexpected T1 stack"
+    [[ -d /sys/module/appletbdrm && -d /sys/module/t1_cfgsel ]] || fail "T1 display unavailable"
+    guard-t1-ncm t1ncm0 || fail "T1 USB configuration 2 required"
+  else
+    [[ $(< /sys/module/apple_ibridge/parameters/skip_acpi_power) == 1 ]] || fail "iBridge safeguard absent"
+  fi
   [[ $(< /sys/bus/acpi/devices/APP7777:00/path) == "${method%.SOCW}" ]] || fail "ASOC missing"
   argument=0x0
 else

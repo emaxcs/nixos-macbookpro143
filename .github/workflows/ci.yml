@@ -66,7 +66,11 @@ jobs:
             -e 's/audio.enable = false;/audio.enable = true;/' \
             -e 's/power.nvmeD3coldWorkaround = false;/power.nvmeD3coldWorkaround = true;/' "$fixture/mbp143.nix"
           nix eval --raw "path:$fixture#nixosConfigurations.macbookpro143.config.system.build.toplevel.drvPath" --override-input mbp143 "path:$PWD"
-          sed -i 's/mbp143.nixosModules.default/mbp143.nixosModules.full/' "$fixture/flake.nix"
+          sed -i 's/touchbar.enable = true;/touchbar.enable = false;/' "$fixture/mbp143.nix"
+          sed -i '/system.stateVersion/i\  users.users.fixture.isNormalUser = true;' "$fixture/configuration.nix"
+          sed -i 's/mbp143.nixosModules.base/mbp143.nixosModules.full/' "$fixture/flake.nix"
+          nix eval --json "path:$fixture#nixosConfigurations.macbookpro143.config.hardware.macbookpro143.touchId.warmup" --override-input mbp143 "path:$PWD" | grep -Fx true
+          nix eval --json "path:$fixture#nixosConfigurations.macbookpro143.config.hardware.macbookpro143.preferSystemdBootNext" --override-input mbp143 "path:$PWD" | grep -Fx false
           nix eval --raw "path:$fixture#nixosConfigurations.macbookpro143.config.system.build.toplevel.drvPath" --override-input mbp143 "path:$PWD"
       - name: Check pinned private preparation reference
         run: |

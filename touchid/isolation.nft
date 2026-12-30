@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Contents of a dedicated inet table. Link-local xART, biometric client and neighbour discovery.
+chain input {
+  type filter hook input priority -10; policy accept;
+  iifname "t1ncm0" ip6 hoplimit 255 icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept
+  iifname "t1ncm0" ip6 saddr fe80::/10 ip6 daddr fe80::/10 tcp dport 61500 accept
+  iifname "t1ncm0" ip6 saddr fe80::/10 ip6 daddr fe80::/10 tcp sport 52032 ct state established accept
+  iifname "t1ncm0" drop
+}
+chain output {
+  type filter hook output priority -10; policy accept;
+  oifname "t1ncm0" ip6 hoplimit 255 icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept
+  oifname "t1ncm0" ip6 saddr fe80::/10 ip6 daddr fe80::/10 tcp sport 61500 ct state established accept
+  oifname "t1ncm0" ip6 saddr fe80::/10 ip6 daddr fe80::/10 meta skuid 0 tcp dport 52032 accept
+  oifname "t1ncm0" drop
+}
+chain forward {
+  type filter hook forward priority -10; policy accept;
+  iifname "t1ncm0" drop
+  oifname "t1ncm0" drop
+}

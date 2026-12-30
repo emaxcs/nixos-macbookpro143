@@ -1,5 +1,7 @@
 # Install official NixOS on the 2017 MacBook Pro 15" (MacBookPro14,3)
 
+Use main for the full profile. The 0.2.1 rescue kit only restores connectivity. Read [Apple file and account requirements](../README.en.md) and [enrollment](TOUCH-ID.md#gnome-touch-id) first.
+
 Use the official installer and keep the project snapshot next to the host lock. The complete profile includes SOCW, SXFP and BCM43602 BTM/FEM.
 
 [Français](https://github.com/emaxcs/nixos-macbookpro143/blob/main/docs/OFFLINE.md)
@@ -77,7 +79,7 @@ Complete the official installer normally (prefer external test disk). Keep Apple
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
+  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
   -- --full --country FR --nvram "$NVRAM" --boot
 ```
 
@@ -116,7 +118,7 @@ From the USB folder:
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/tags/v0.2.1.tar.gz#bootstrap' \
+  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
   -- --root /mnt --full --country FR --nvram "$NVRAM"
 sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143
@@ -128,7 +130,7 @@ Omit the assignment and NVRAM option if unnecessary. The first command prepares,
 
 | Component | Automatic integration | Physical validation still needed |
 |---|---|---|
-| T1 / Touch Bar | Kernel-specific external iBridge + Touch Bar driver, ACPI guard, USB mode; existing Apple firmware required | Keys, Fn, brightness, media, repeated reboots; no Touch ID |
+| T1 / Touch Bar | T1Bridge, GDM, Touch ID, SOCW | Long sleep and cold boot |
 | Cirrus audio | CS8409 replacement built from pinned sources for selected kernel | Speakers, headphones, microphone, volume at low level using desktop audio |
 | Intel / AMD GPU | Native kernel drivers, graphics enabled; no forced GPU switch or global ACPI patch | Acceleration, switching, external screen |
 | Wi-Fi / Bluetooth | brcmfmac workaround, country, optional private NVRAM; native Bluetooth enabled | 2.4/5 GHz association, DHCP/DNS, Bluetooth pairing, resume |

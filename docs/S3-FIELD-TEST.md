@@ -94,7 +94,7 @@ USB-C plug wake, external devices and displays may be lost. Ordering also affect
 
 ### Vérification hors matériel / Offline checks
 
-Option désactivée par défaut / Disabled by default: `hardware.macbookpro143.power.alpineRidgeSxfp`. Requiert le profil expérimental 6.18 / Requires the experimental 6.18 profile. Les autres noyaux sont réservés à la compilation / Other kernels are build-only.
+Activée dans full, désactivée dans base / Enabled in full, disabled in base: `hardware.macbookpro143.power.alpineRidgeSxfp`. Requiert le profil expérimental 6.18 / Requires the experimental 6.18 profile. Les autres noyaux sont réservés à la compilation / Other kernels are build-only.
 
 ```bash
 nix build --no-link path:.#thunderbolt-sxfp{,-lts612,-stable73,-latest}

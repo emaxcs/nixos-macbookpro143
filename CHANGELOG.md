@@ -1,5 +1,10 @@
 # Changelog
 
+## main
+
+- GNOME et Touch Bar dès GDM, inscription Touch ID volontaire, préchargement après autorisation et trousseau existant. Mot de passe à la première connexion et en secours. Détection EFI en lecture seule par défaut.
+- GNOME and Touch Bar at GDM, optional Touch ID enrollment and warmup after approval with an existing keybag. Password at initial login and for fallback. EFI inspection is read-only by default.
+
 ## v0.2.1
 
 - Aucun firmware dans le ZIP. Pour la calibration privée avec le firmware système, utiliser `bash prepare-macos.sh --source /chemin/carte.txt`, puis `--nvram wifi-nvram.txt` sous Linux. Pour ajouter le firmware propriétaire de secours, placer `--firmware` en premier sur macOS puis utiliser `--firmware` sous Linux. Le script télécharge le binaire et son contrat depuis linux-firmware (20250627), contrôle leurs SHA-256 et les garde sur la clé privée. Lire la licence avant utilisation.

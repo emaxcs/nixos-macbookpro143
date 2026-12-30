@@ -8,16 +8,20 @@ candidate=false
 wifi=false
 country=
 nvram=
+touchid_user=
 while (($#)); do
   case "$1" in
     --root) (($# >= 2)) || die "--root requires a path"; root=$2; shift ;;
     --boot) [[ $mode == prepare ]] || die "choose one mode"; mode=boot ;;
     --install) [[ $mode == prepare ]] || die "choose one mode"; mode=install ;;
     --candidate | --full) candidate=true; wifi=true ;;
+    --gnome-touchid)
+      [[ $# -ge 2 && -z $touchid_user && $2 =~ ^[a-z_][a-z0-9_-]*$ ]] || die "Specify one local GNOME account"
+      touchid_user=$2; candidate=true; wifi=true; shift ;;
     --wifi) wifi=true ;;
     --country) (($# >= 2)) || die "--country requires ISO alpha-2"; country=$2; shift ;;
     --nvram) (($# >= 2)) || die "--nvram requires local board file"; nvram=$2; shift ;;
-    --help) echo "bootstrap [--root /mnt] [--boot | --install] [--full | --wifi] [--country FR] [--nvram FILE]"; exit 0 ;;
+    --help) echo "bootstrap [--root /mnt] [--boot | --install] [--full | --wifi | --gnome-touchid USER] [--country FR] [--nvram FILE]"; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
   shift
@@ -47,12 +51,9 @@ cfg="${root%/}/etc/nixos"
 [[ ! -L $cfg ]] || die "configuration directory is a symlink; integrate manually"
 [[ ! -e $cfg/.git ]] || die "existing Git configuration: integrate the module manually"
 if $candidate; then
-  echo "WARNING: full profile (BCM43602, T1/SOCW, audio, NVMe, SXFP); no hardware certification."
-  firmware=false
-  for esp in "${root%/}/boot" "${root%/}/boot/efi" "${root%/}/efi"; do
-    if [[ -f $esp/EFI/APPLE/EMBEDDEDOS/combined.memboot ]]; then firmware=true; fi
-  done
-  $firmware || die "Apple firmware not found in mounted ESP; preserve it before enabling candidate"
+  echo "Full profile enables experimental T1Bridge, GNOME unlock, sudo and Polkit. Keep password access."
+  esp="${root%/}/boot/EFI/APPLE/EMBEDDEDOS"
+  [[ -s $esp/combined.memboot && -s $esp/FDRData ]] || die "Original combined.memboot and FDRData required on /boot"
 fi
 : "${MBP_TEMPLATE:?run through the flake bootstrap app}"
 : "${MBP_SOURCE:?missing pinned project source}"
@@ -74,13 +75,13 @@ if [[ -n $nvram ]]; then
   chmod 600 "$tmp/mbp143-wifi.nvram"
 fi
 if $candidate; then
-  sed -i -e 's/touchbar.enable = false;/touchbar.enable = true;/' \
-    -e 's/audio.enable = false;/audio.enable = true;/' \
+  [[ -f $MBP_SOURCE/modules/gnome-touchid.nix ]] || die "Missing full profile"
+  sed -i -e 's/audio.enable = false;/audio.enable = true;/' \
     -e 's/power.nvmeD3coldWorkaround = false;/power.nvmeD3coldWorkaround = true;/' "$tmp/mbp143.nix"
-fi
-if $candidate; then
-  [[ -f $MBP_SOURCE/modules/full.nix ]] || die "Missing full profile"
-  sed -i 's/mbp143.nixosModules.default/mbp143.nixosModules.full/' "$tmp/flake.nix"
+  if [[ -n $touchid_user ]]; then
+    sed -i "s/touchbar.enable = false;/touchId.enrollmentUser = \"$touchid_user\";/" "$tmp/mbp143.nix"
+  fi
+  sed -i 's/mbp143.nixosModules.base/mbp143.nixosModules.full/' "$tmp/flake.nix"
   grep -Fq 'mbp143.nixosModules.full' "$tmp/flake.nix"
 fi
 # Check all conflicts before writing any file; repeat with same profile is safe.

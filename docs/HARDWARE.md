@@ -13,7 +13,7 @@ MacBookPro14,3, Linux 6.18.70. [Mesures Wi-Fi / Wi-Fi evidence](S3-FIELD-TEST.md
 | Microphone | GEN 7 après S3 confirmé / confirmed. Refaire en capture continue / retest held capture |
 | Casque / headphones | Insertion, retrait, micro et routage à tester / jack and routing untested |
 | Touch Bar | GEN 8 fonctionnelle après un réveil / working after one wake, repetition pending |
-| Touch ID | Hors périmètre du pilote / unsupported by these drivers |
+| Touch ID | [GNOME](TOUCH-ID.md), inscription, rejet, suppression, sudo, Polkit et déverrouillage testés / enrollment, rejection, deletion, sudo, Polkit and unlock tested |
 | T1 | USB 05ac:8600 et interfaces HID observés / observed. Reprise irrégulière / inconsistent resume |
 | Clavier / keyboard | Fonctionnement initial rapporté / boot reported. FR, Fn et réveil à répéter / repeat layout and wake tests |
 | Trackpad | Fonctionnement initial rapporté / boot reported. Gestes et reprise à répéter / retest gestures and wake |
@@ -26,7 +26,11 @@ MacBookPro14,3, Linux 6.18.70. [Mesures Wi-Fi / Wi-Fi evidence](S3-FIELD-TEST.md
 | Batterie / battery | Non qualifiée / unqualified |
 | Thermique / thermal | Non mesurée / unmeasured |
 | Autonomie / runtime | Non mesurée / unmeasured |
-| macOS / OCLP | Préservés durant le travail, démarrage non testé / untouched, boot untested |
+| macOS / OCLP | [BootNext](BOOT-NEXT.md) vers systemd-boot confirmé une fois / one successful boot via systemd-boot |
+
+Le système construit sur cible fictive avec `--full` a fourni sept modules identiques à la machine de référence sous Linux 6.18.70. Le contrôle GDM a confirmé le mot de passe seul à la connexion et les deux méthodes au déverrouillage. Une installation physique reste nécessaire.
+
+The synthetic full installation produced byte-identical CS8409, Thunderbolt, brcmfmac, t1_cfgsel, apple_t1_ncm, appletbdrm and uvcvideo modules compared with the reference machine. Offline GDM checks passed. Physical installation remains pending.
 
 ## Audio et T1 / Audio and T1
 

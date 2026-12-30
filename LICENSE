@@ -5,6 +5,7 @@ La licence MIT couvre les fichiers originaux du projet sauf indication contraire
 
 ISC — brcmfmac patches, BTM and FEM helpers and their tests (LICENSES/ISC.txt).
 GPL-2.0-only — T1, CS8409 and Thunderbolt patches and SXFP kernel helper.
+GPL-2.0-or-later — Touch ID Manager (touchid/manager/) and tests/test_touchid_policy.py.
 GPL-2.0-or-later — scripts/adapt-cs8409-jack.py.
 GPLv2 text / Texte GPLv2 — LICENSES/GPL-2.0-or-later.txt.
 See LICENSES.md for attribution and full scope. Upstream notices remain in force.

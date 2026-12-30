@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+        width="128" height="128" viewBox="0 0 148 148">
+      <defs>
+        <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="20" y1="15" x2="120" y2="128">
+          <stop stop-color="#19c9c0"/><stop offset=".48" stop-color="#3385fa"/>
+          <stop offset="1" stop-color="#8253ed"/>
+        </linearGradient>
+        <clipPath id="fill"><rect y="10" width="148" height="148"/></clipPath>
+        <g id="print" fill="none" stroke-width="4.3" stroke-linecap="round"
+           stroke-linejoin="round"><path d="M44 21 Q68 8 94 18"/><path d="M25 47 C40 23 71 16 98 28 Q114 35 125 50"/><path d="M21 71 C26 37 66 23 95 36 Q119 46 123 75"/><path d="M22 91 Q27 85 29 69 C34 43 62 32 86 41"/><path d="M95 45 Q114 55 115 79 Q116 95 126 102"/><path d="M26 101 C43 84 30 63 55 51 Q75 41 92 53 C114 66 99 90 122 111"/><path d="M32 108 C49 91 40 77 51 65"/><path d="M58 59 C73 50 93 58 97 76 Q100 104 116 118"/><path d="M39 114 C60 94 45 70 68 65 C80 63 89 71 89 84"/><path d="M91 93 Q94 110 109 124"/><path d="M46 120 C66 99 55 74 71 73 C84 72 77 94 89 114"/><path d="M94 122 L101 130"/><path d="M53 126 Q69 108 69 84"/><path d="M74 104 Q78 122 90 134"/><path d="M62 131 L70 118 Q73 128 79 135"/></g>
+      </defs>
+      <rect width="148" height="148" rx="36" fill="url(#ink)"/>
+      <g transform="translate(15 15) scale(.8)">
+        <use xlink:href="#print" stroke="#cdd7e6"/>
+        <use xlink:href="#print" clip-path="url(#fill)" stroke="white"/>
+      </g></svg>

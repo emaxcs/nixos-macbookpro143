@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+[Desktop Entry]
+Type=Application
+Name=Touch ID Manager
+Name[fr]=Gestion de Touch ID
+Comment=Manage fingerprints and review PAM services
+Comment[fr]=Gérer les empreintes et examiner les services PAM
+Exec=mbp143-touchid
+Icon=org.mbp143.TouchID
+Terminal=false
+Categories=Settings;Security;
+Keywords=Apple;T1;fingerprint;fprintd;PAM;
+Keywords[fr]=Apple;T1;empreintes;fprintd;PAM;

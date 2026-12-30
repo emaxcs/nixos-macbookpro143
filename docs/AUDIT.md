@@ -29,14 +29,14 @@ Les fontes de code du pilote sont récupérées par Nix à des commits immuables
 | Clavier / trackpad | SPI Apple, applespi mainline depuis 5.3 | Modules initrd, libinput ; aucun ancien DKMS SPI |
 | SSD | NVMe Apple | Standard ; workaround D3cold optionnel uniquement sur PCI vendor Apple + classe NVMe |
 | GPU | Intel i915 + Radeon amdgpu + gmux | Mainline ; aucune option ACPI/GPU forcée ; transitions GPU et écran externe à tester |
-| Touch Bar | Apple iBridge 05ac:8600 | Pilote externe AJ ; garde skip_acpi_power=1 ; mode USB 1 ; candidat, pas Touch ID |
+| Touch Bar | Apple iBridge 05ac:8600 | T1Bridge dans full. Pilote HID AJ réservé au profil alternatif |
 | Webcam | UVC exposé par T1 | T1 normal et config 1 nécessaires, pas de pilote webcam arbitraire |
 | Son | Cirrus CS8409 + amplis MAX98706 selon variante | Driver davidjo construit pour ABI exacte, module de remplacement ; pas de DSP custom, pas de raw ALSA |
 | Wi-Fi | BCM43602/brcmfmac | Firmware redistribuable standard ; option NVRAM locale seulement si besoin |
 | Bluetooth | Broadcom | Pilote standard à tester ; pas de fichier firmware présumé |
 | Veille | NVMe, AMDGPU, Thunderbolt, ACPI et iBridge | Non résolue globalement ; s2idle et NVMe opt-in séparés |
 | Ventilateurs | Apple SMC | applesmc, firmware ; pas de service de ventilation tiers imposé |
-| Touch ID | T1 SEP | Non pris en charge |
+| Touch ID | T1 SEP | [T1Bridge expérimental](TOUCH-ID.md#gnome-touch-id), sudo, Polkit et déverrouillage dans full |
 | Firmware T1 | Données Apple sur ESP | Sauvegarde hors Git ; jamais généré, effacé ou écrit par module |
 
 ## Risques et provenance de la veille

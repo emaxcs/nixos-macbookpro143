@@ -4,12 +4,12 @@ let
   cfg = config.hardware.macbookpro143;
   drivers = makePackages config.boot.kernelPackages;
   kernel = config.boot.kernelPackages.kernel;
-  experimental = cfg.power.alpineRidgeSxfp || cfg.touchbar.enable ||
+  experimental = cfg.power.suppressOpenLidWake || cfg.power.alpineRidgeSxfp || cfg.touchbar.enable ||
     cfg.touchbar.socwResume || cfg.audio.enable ||
     cfg.wifi.firmwareSupplicantWorkaround || cfg.wifi.country != null ||
     cfg.wifi.nvramFile != null || cfg.power.nvmeD3coldWorkaround || cfg.power.s2idle;
 in {
-  imports = [ ./touchbar.nix ./audio.nix ./wifi.nix ./power.nix ];
+  imports = [ ./boot-target.nix ./touchbar.nix ./audio.nix ./wifi.nix ./power.nix ];
   options.hardware.macbookpro143 = {
     enable = lib.mkEnableOption "MacBookPro14,3 hardware profile";
     power.alpineRidgeSxfp = lib.mkEnableOption "experimental Alpine Ridge S3 power sequencing (MacBookPro14,3 only)";

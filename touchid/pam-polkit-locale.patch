@@ -1,0 +1,40 @@
+SPDX-License-Identifier: GPL-2.0-or-later
+--- a/pam/pam_fprintd.c
++++ b/pam/pam_fprintd.c
+@@ -34,4 +34,5 @@
+ 
+ #include <libintl.h>
++#include <locale.h>
+ 
+ #ifdef FPRINTD_PAM_USE_BASU
+@@ -913,4 +914,30 @@
+     }
+ 
++  /* Polkit may preserve LANG without initializing the C library locale.
++   * Keep the change local to this thread and preserve other categories. */
++  const void *service = NULL;
++  if (pam_get_item (pamh, PAM_SERVICE, &service) == PAM_SUCCESS &&
++      service && strcmp (service, "polkit-1") == 0)
++    {
++      locale_t base = duplocale (uselocale ((locale_t) 0));
++      if (base)
++        {
++          locale_t localized = newlocale (LC_MESSAGES_MASK, "", base);
++          if (!localized)
++            freelocale (base);
++          else
++            {
++              locale_t previous = uselocale (localized);
++              if (previous)
++                {
++                  int result = do_auth (pamh, username);
++                  if (uselocale (previous))
++                    freelocale (localized);
++                  return result;
++                }
++              freelocale (localized);
++            }
++        }
++    }
+   return do_auth (pamh, username);
+ }

@@ -10,7 +10,7 @@
       modules = [
         ./configuration.nix
         ./mbp143.nix
-        mbp143.nixosModules.default
+        mbp143.nixosModules.base
         { nix.settings.experimental-features = [ "nix-command" "flakes" ]; }
       ];
     };

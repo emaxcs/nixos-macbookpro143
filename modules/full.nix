@@ -6,8 +6,8 @@
     experimentalAcknowledged = true;
     wifi.firmwareSupplicantWorkaround = true;
     audio.enable = true;
-    touchbar.enable = true;
-    touchbar.socwResume = true;
+    touchbar.enable = lib.mkDefault true;
+    touchbar.socwResume = lib.mkDefault true;
     power.alpineRidgeSxfp = true;
     power.nvmeD3coldWorkaround = true;
   };

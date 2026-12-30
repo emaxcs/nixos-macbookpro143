@@ -6,6 +6,10 @@ Le fichier [LICENSE](LICENSE) couvre les créations originales du projet, dont l
 
 | Fichiers / Files | Conditions | Origine et modification / Origin and change |
 |---|---|---|
+| `touchid/usb-lab.patch`, `touchid/display-wake.patch` | GPL-2.0-only | T1Bridge, configuration USB, NCM et reprise de l’affichage / USB selection, NCM and display resume. [Révisions / revisions](touchid/sources.json) |
+| `touchid/greeter-layout.patch` | MIT | T1Bridge contributors, 81cbdf81026a16e02f0bea74735c6b029a8ffae2. Disposition et tests Fn / Layout and Fn tests. |
+| `touchid/manager/`, `tests/test_touchid_policy.py` | GPL-2.0-or-later | Gestionnaire GTK, même choix que fprintd. / GTK manager, same license choice as fprintd. |
+| `touchid/pam-generic-prompt.patch`, `touchid/pam-polkit-locale.patch` | GPL-2.0-or-later | fprintd, Daniel Drake et Bastien Nocera. Invite générique / Generic authentication prompt |
 | `packages/brcmfmac-*.patch`, `packages/mbp143-{btm,fem}.h`, `tests/{btm,fem}.c` | [ISC](LICENSES/ISC.txt) | Broadcom Corporation 2012, 2014. Linux p2p.c and pcie.c, BSS transitions and radio front-end restoration |
 | `packages/t1-resume.patch` | GPL-2.0-only | Ronald Tschalär 2017–2018, Apple Touch Bar HID lifecycle |
 | `packages/cs8409-resume.patch` | GPL-2.0-only for project changes | davidjo and contributors, CS8409 system resume. Retain all original notices and any broader upstream permissions |

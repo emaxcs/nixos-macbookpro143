@@ -1,0 +1,14 @@
+{
+  "t1bridge": {
+    "rev": "81cbdf81026a16e02f0bea74735c6b029a8ffae2",
+    "sha256": "30a90639abba7ecbbd262e64d85a0e257687557380ad4fb8cdf6ddab8ffa7324"
+  },
+  "libfprint": {
+    "rev": "3f1e2817ed01660d0b422a0283effc0e5d3e4b80",
+    "sha256": "e892f6b938c61db1956614cc143f3ad14f09b84808c790c2affe090854e540e4"
+  },
+  "fprintd": {
+    "rev": "b54a007ccf58ac0ae074c7151b223f35cbd17306",
+    "sha256": "26be694733389ad615a93da2803aba57bcb05a0cceca2e814b2075aae9d80cfb"
+  }
+}
