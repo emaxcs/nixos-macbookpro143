@@ -120,7 +120,7 @@ Dans un terminal ouvert dans le dossier USB, sur la configuration officielle non
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
   -- --full --country FR --nvram "$NVRAM" --boot
 ```
 
@@ -159,7 +159,7 @@ Dans le dossier de la clé USB :
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
   -- --root /mnt --full --country FR --nvram "$NVRAM"
 sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143

@@ -15,3 +15,10 @@ class Documents(unittest.TestCase):
                     continue
                 target = (doc.parent / path).resolve()
                 self.assertTrue(target.is_relative_to(ROOT) and target.exists(), (doc.name, link))
+
+    def test_public_bootstrap_uses_sha256_compatible_archive(self):
+        ref = 'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap'
+        for name in ('README.md', 'README.en.md', 'docs/OFFLINE.md', 'docs/OFFLINE.en.md'):
+            commands = re.findall(r"'([^']+#bootstrap)'", (ROOT / name).read_text())
+            self.assertTrue(commands, name)
+            self.assertEqual(set(commands), {ref}, name)

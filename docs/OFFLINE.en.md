@@ -79,7 +79,7 @@ Complete the official installer normally (prefer external test disk). Keep Apple
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
   -- --full --country FR --nvram "$NVRAM" --boot
 ```
 
@@ -118,7 +118,7 @@ From the USB folder:
 ```bash
 NVRAM="$(realpath ./wifi-nvram.txt)"
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
   -- --root /mnt --full --country FR --nvram "$NVRAM"
 sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143

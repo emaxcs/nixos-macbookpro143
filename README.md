@@ -8,7 +8,7 @@ Ce dépôt fournit un profil NixOS pour le **MacBookPro14,3 Intel A1707 avec puc
 
 ## Installer depuis main
 
-Conserver les fichiers Apple originaux `combined.memboot` et `FDRData` dans `/boot/EFI/APPLE/EMBEDDEDOS`. Ne pas les partager. Créer un compte normal avec mot de passe. Avec plusieurs comptes, remplacer `--full` par `--gnome-touchid UTILISATEUR`. Les téléchargements 0.2.1 ci-dessous servent au secours Wi-Fi. Le bootstrap copie les sources localement et verrouille les dépendances. Pour reproduire une installation, remplacer `main` par le même identifiant de commit.
+Conserver les fichiers Apple originaux `combined.memboot` et `FDRData` dans `/boot/EFI/APPLE/EMBEDDEDOS`. Ne pas les partager. Créer un compte normal avec mot de passe. Avec plusieurs comptes, remplacer `--full` par `--gnome-touchid UTILISATEUR`. Les téléchargements 0.2.1 ci-dessous servent au secours Wi-Fi. Le bootstrap copie les sources localement et verrouille les dépendances. Pour reproduire une installation, remplacer `refs/heads/main` par le même identifiant de commit.
 
 1. Sauvegarder macOS, les données et l’EFI. Garder le fichier Apple `EFI/APPLE/EMBEDDEDOS/combined.memboot`. Préférer un disque externe pour un premier essai.
 2. Sur macOS, suivre le [guide USB](docs/OFFLINE.md). Télécharger le [script macOS](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/prepare-macos.sh) et les [sommes SHA-256](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/SHA256SUMS), ou le [ZIP de secours](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-offline-wifi.zip). Conserver la calibration de la carte en privé.
@@ -17,7 +17,7 @@ Conserver les fichiers Apple originaux `combined.memboot` et `FDRData` dans `/bo
 
 ```bash
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
   -- --full --country FR
 ```
 

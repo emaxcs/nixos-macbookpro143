@@ -8,7 +8,7 @@ A NixOS profile, offline Wi-Fi rescue kit and Kbuild patches for the **Intel A17
 
 ## Install from main
 
-Keep the original Apple files `combined.memboot` and `FDRData` under `/boot/EFI/APPLE/EMBEDDEDOS`. Do not share them. Create one normal account with a password. With multiple accounts replace `--full` with `--gnome-touchid USER`. The 0.2.1 downloads below are for Wi-Fi rescue only. The bootstrap copies a local source snapshot and locks dependencies. To repeat an installation, replace `main` with the same commit ID.
+Keep the original Apple files `combined.memboot` and `FDRData` under `/boot/EFI/APPLE/EMBEDDEDOS`. Do not share them. Create one normal account with a password. With multiple accounts replace `--full` with `--gnome-touchid USER`. The 0.2.1 downloads below are for Wi-Fi rescue only. The bootstrap copies a local source snapshot and locks dependencies. To repeat an installation, replace `refs/heads/main` with the same commit ID.
 
 1. Back up macOS, data and the EFI partition. Preserve Apple’s `EFI/APPLE/EMBEDDEDOS/combined.memboot`. Use an external disk for the first trial if possible.
 2. Follow the [USB guide](docs/OFFLINE.en.md). Download the [macOS helper](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/prepare-macos.sh) and [SHA-256 checksums](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/SHA256SUMS), or the [rescue ZIP](https://github.com/emaxcs/nixos-macbookpro143/releases/download/v0.2.1/mbp143-offline-wifi.zip). Keep calibration private.
@@ -17,7 +17,7 @@ Keep the original Apple files `combined.memboot` and `FDRData` under `/boot/EFI/
 
 ```bash
 sudo nix --extra-experimental-features 'nix-command flakes' run \
-  'github:emaxcs/nixos-macbookpro143/main#bootstrap' \
+  'tarball+https://github.com/emaxcs/nixos-macbookpro143/archive/refs/heads/main.tar.gz#bootstrap' \
   -- --full --country FR
 ```
 
