@@ -5,10 +5,14 @@
   },
   "libfprint": {
     "rev": "3f1e2817ed01660d0b422a0283effc0e5d3e4b80",
-    "sha256": "e892f6b938c61db1956614cc143f3ad14f09b84808c790c2affe090854e540e4"
+    "sha256": "e892f6b938c61db1956614cc143f3ad14f09b84808c790c2affe090854e540e4",
+    "treeSha256": "877c4c3b17fbd3bd43385056b506512ba58d259c00939bf49503301f881e3490",
+    "narHash": "sha256-sDRB/HUKV3NMHTq0JcPuVYqYCqMUIAXd6k8PD2Xhxkg="
   },
   "fprintd": {
     "rev": "b54a007ccf58ac0ae074c7151b223f35cbd17306",
-    "sha256": "26be694733389ad615a93da2803aba57bcb05a0cceca2e814b2075aae9d80cfb"
+    "sha256": "26be694733389ad615a93da2803aba57bcb05a0cceca2e814b2075aae9d80cfb",
+    "treeSha256": "15bb4216d44f33a5a7ad74b3014f4cc27c0978eccacbba2d71a91ba010bec7bf",
+    "narHash": "sha256-aGIz50S0zfE3rV6QJp8iQz3uUVn8WAL68KU70j8GyOU="
   }
 }

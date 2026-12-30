@@ -25,7 +25,7 @@ in pkgs.stdenv.mkDerivation {
     [source.vendored]
     directory = "${vendor}"
     CONFIG
-    ${pkgs.lib.concatStringsSep "\n" (pkgs.lib.mapAttrsToList (n: a: "ln -s ${a} cache/${n}.tar.gz") archives)}
+    ${pkgs.lib.concatStringsSep "\n" (pkgs.lib.mapAttrsToList (n: a: "ln -s ${a} cache/${n}${pkgs.lib.optionalString (n == "t1bridge") ".tar.gz"}") archives)}
     python3 ${./.}/prepare.py cache work
     patchShebangs work/libfprint/tests work/fprintd/tests
     bash ${./.}/build.sh work staged ${pkgs.lib.escapeShellArgs kernelModuleMakeFlags}

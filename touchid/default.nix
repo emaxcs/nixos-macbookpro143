@@ -2,13 +2,16 @@
 let
   inherit (pkgs) lib;
   pins = builtins.fromJSON (builtins.readFile ./sources.json);
-  archives = lib.mapAttrs (name: pin: pkgs.fetchurl {
-    name = "${name}.tar.gz";
-    inherit (pin) sha256;
-    url = if name == "t1bridge"
-      then "https://codeload.github.com/standardagents/t1bridge/tar.gz/${pin.rev}"
-      else "https://gitlab.freedesktop.org/libfprint/${name}/-/archive/${pin.rev}/${name}-${pin.rev}.tar.gz";
-  }) pins;
+  archives = lib.mapAttrs (name: pin:
+    if name == "t1bridge" then pkgs.fetchurl {
+      name = "t1bridge.tar.gz";
+      inherit (pin) sha256;
+      url = "https://codeload.github.com/standardagents/t1bridge/tar.gz/${pin.rev}";
+    } else pkgs.fetchzip {
+      name = "${name}-${pin.rev}";
+      hash = pin.narHash;
+      url = "https://gitlab.freedesktop.org/libfprint/${name}/-/archive/${pin.rev}/${name}-${pin.rev}.tar.gz";
+    }) pins;
   source = pkgs.runCommand "t1bridge-source-${pins.t1bridge.rev}" {} ''
     mkdir "$out"
     tar -xzf ${archives.t1bridge} -C "$out" --strip-components=1

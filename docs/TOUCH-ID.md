@@ -75,6 +75,10 @@ cold boot. Abort and roll back on a mismatch. Never unbind or reset the bridge.
 
 ### Sources et preuves / Evidence
 
+Pour fprintd et libfprint, Nix vérifie le contenu extrait avec le hash NAR. Le script portable vérifie les chemins, les bits exécutables et les octets de chaque fichier avant les correctifs. Les SHA-256 des archives GitLab d’origine servent de référence historique. La compression peut varier. T1Bridge reste vérifié sur son archive exacte.
+
+For fprintd and libfprint, Nix checks the extracted NAR hash. Portable builds verify file names, executable flags and contents before patching. The original GitLab archive hashes are retained for provenance. T1Bridge still requires an exact archive match.
+
 The [source manifest](../touchid/sources.json) pins three revisions and archive
 SHA-256 digests. [Cargo.lock](../touchid/Cargo.lock) is checked against the archive.
 The trust review covers integration boundaries and selected source paths. It is

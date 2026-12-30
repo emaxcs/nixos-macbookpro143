@@ -48,6 +48,32 @@ class TouchID(unittest.TestCase):
     def test_pin_format(self):
         pins = json.loads((prepare.HERE/'sources.json').read_text())
         self.assertEqual(set(pins), {'libfprint', 'fprintd', 't1bridge'})
-        for pin in pins.values():
+        for name, pin in pins.items():
             self.assertRegex(pin['rev'], '^[a-f0-9]{40}$')
             self.assertRegex(pin['sha256'], '^[a-f0-9]{64}$')
+            if name != 't1bridge':
+                self.assertRegex(pin['treeSha256'], '^[a-f0-9]{64}$')
+                self.assertRegex(pin['narHash'], '^sha256-[a-zA-Z0-9+/]{43}=$')
+
+    def test_source_tree_integrity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            file = root / 'source.c'
+            file.write_bytes(b'original')
+            pin = {'treeSha256': prepare.tree_digest(root)}
+            file.touch()
+            prepare.check_tree(root, pin)
+            file.write_bytes(b'changed')
+            with self.assertRaises(ValueError):
+                prepare.check_tree(root, pin)
+            file.write_bytes(b'original')
+            file.chmod(0o755)
+            with self.assertRaises(ValueError):
+                prepare.check_tree(root, pin)
+            file.chmod(0o644)
+            file.rename(root / 'other.c')
+            with self.assertRaises(ValueError):
+                prepare.check_tree(root, pin)
+            file.symlink_to('other.c')
+            with self.assertRaises(ValueError):
+                prepare.check_tree(root, pin)
