@@ -954,3 +954,28 @@ of sudo latency. The first failure remains unexplained. Compare the first
 and second sudo prompts after boot before using other fingerprint clients.
 Check password fallback, sleep and idle power. Set `warmup = false;` and reboot
 into a rebuilt system to restore on-demand activation.
+
+## Legacy Touch Bar driver and T1Bridge compatibility
+
+The GNOME Touch ID profile explicitly disables the legacy HID Touch Bar path:
+
+\`\`\`nix
+touchbar.enable = false;
+touchbar.socwResume = false;
+\`\`\`
+
+This exclusion is intentional. The legacy apple_ibridge Touch Bar driver
+and its SOCW suspend/resume hooks must not run alongside T1Bridge.
+
+**This does not disable or abandon the physical Touch Bar.**
+
+T1Bridge provides a separate implementation through its user-space
+`t1-touchbar` service. Its operation must be qualified independently.
+
+Required hardware validation:
+- Touch Bar detection after boot.
+- Display and interaction with the Touch Bar.
+- Correct operation after suspend and resume.
+- No conflict between T1Bridge and legacy HID drivers.
+
+Do not re-enable the legacy Touch Bar path without dedicated compatibility tests.
