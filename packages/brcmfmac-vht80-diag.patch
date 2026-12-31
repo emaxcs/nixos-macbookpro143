@@ -1,0 +1,212 @@
+--- a/cfg80211.c
++++ b/cfg80211.c
+@@ -6,4 +6,6 @@
+ /* Toplevel file. Relies on dhd_linux.c to send commands to the dongle. */
+ 
++#include <linux/dmi.h>
++#include <linux/pci.h>
+ #include <linux/kernel.h>
+ #include <linux/etherdevice.h>
+@@ -6473,4 +6475,113 @@
+ }
+ 
++/* Qualification only. No country writes or changes to channel flags. */
++static bool mbp143_vht_target(struct brcmf_if *ifp)
++{
++	struct brcmf_bus *bus = ifp->drvr->bus_if;
++	struct pci_dev *pdev;
++
++	if (bus->chip != BRCM_CC_43602_CHIP_ID || !dev_is_pci(bus->dev) ||
++	    !dmi_match(DMI_PRODUCT_NAME, "MacBookPro14,3"))
++		return false;
++	pdev = to_pci_dev(bus->dev);
++	return pdev->vendor == 0x14e4 && pdev->device == 0x43ba &&
++	       pdev->subsystem_vendor == 0x106b && pdev->subsystem_device == 0x0173;
++}
++
++/* Bits 0..3 follow primary channels 100, 104, 108 and 112. */
++static void mbp143_vht_flags(struct brcmf_if *ifp, struct wiphy *wiphy,
++			  const char *phase)
++{
++	u32 present = 0, disabled = 0, no80 = 0, orig_no80 = 0, radar = 0;
++	unsigned int i;
++
++	if (!mbp143_vht_target(ifp))
++		return;
++	for (i = 0; i < 4; i++) {
++		const struct ieee80211_channel *ch;
++		u32 flags;
++
++		ch = ieee80211_get_channel(wiphy, 5500 + 20 * i);
++		if (!ch)
++			continue;
++		present |= BIT(i);
++		flags = READ_ONCE(ch->flags);
++		if (flags & IEEE80211_CHAN_DISABLED)
++			disabled |= BIT(i);
++		if (flags & IEEE80211_CHAN_NO_80MHZ)
++			no80 |= BIT(i);
++		if (READ_ONCE(ch->orig_flags) & IEEE80211_CHAN_NO_80MHZ)
++			orig_no80 |= BIT(i);
++		if (flags & IEEE80211_CHAN_RADAR)
++			radar |= BIT(i);
++	}
++	pr_info("mbp143-vht: %s present=%#x disabled=%#x no80=%#x orig_no80=%#x radar=%#x\n",
++		phase, present, disabled, no80, orig_no80, radar);
++}
++
++static void mbp143_vht_snapshot(struct brcmf_if *ifp, const char *phase)
++{
++	struct brcmf_fil_country_le country = {};
++	struct brcmf_chanspec_list *list;
++	u32 i, total, wide = 0, target = 0;
++	int err;
++
++	if (!mbp143_vht_target(ifp))
++		return;
++	err = brcmf_fil_iovar_data_get(ifp, "country", &country, sizeof(country));
++	if (err) {
++		pr_info("mbp143-vht: %s country_err=%d\n", phase, err);
++		return;
++	}
++	pr_info("mbp143-vht: %s abbrev=%.2s ccode=%.2s rev=%d\n",
++		phase, country.country_abbrev, country.ccode,
++		(s32)le32_to_cpu(country.rev));
++	list = kzalloc(BRCMF_DCMD_MEDLEN, GFP_KERNEL);
++	if (!list)
++		return;
++	err = brcmf_fil_iovar_data_get(ifp, "chanspecs", list, BRCMF_DCMD_MEDLEN);
++	total = le32_to_cpu(list->count);
++	if (err || total > BRCMF_MAX_CHANSPEC_LIST) {
++		pr_info("mbp143-vht: %s chanspecs_err=%d\n", phase, err ?: -EINVAL);
++		goto out;
++	}
++	for (i = 0; i < total; i++) {
++		u32 ch = le32_to_cpu(list->element[i]);
++
++		if ((ch & (BRCMU_CHSPEC_D11AC_BND_MASK | BRCMU_CHSPEC_D11AC_BW_MASK)) !=
++		    (BRCMU_CHSPEC_D11AC_BND_5G | BRCMU_CHSPEC_D11AC_BW_80))
++			continue;
++		wide++;
++		if ((ch & BRCMU_CHSPEC_CH_MASK) == 106)
++			target++;
++	}
++	pr_info("mbp143-vht: %s total=%u raw80=%u center106=%u\n",
++		phase, total, wide, target);
++out:
++	kfree(list);
++}
++
++static void mbp143_vht_assoc(struct brcmf_if *ifp,
++			     struct brcmf_cfg80211_connect_info *info)
++{
++	const u8 *req, *resp;
++	u32 spec;
++	int err;
++
++	if (!mbp143_vht_target(ifp))
++		return;
++	req = info->req_ie ? cfg80211_find_ie(WLAN_EID_OPMODE_NOTIF,
++			info->req_ie, info->req_ie_len) : NULL;
++	resp = info->resp_ie ? cfg80211_find_ie(WLAN_EID_VHT_OPERATION,
++			info->resp_ie, info->resp_ie_len) : NULL;
++	if (resp && resp[1] < 5)
++		resp = NULL;
++	err = brcmf_fil_iovar_int_get(ifp, "chanspec", &spec);
++	pr_info("mbp143-vht: assoc opmode_width=%d width_code=%d seg0=%d seg1=%d chanspec=%#x err=%d\n",
++		req && req[1] ? req[2] & 3 : -1, resp ? resp[2] : -1,
++		resp ? resp[3] : -1, resp ? resp[4] : -1, err ? 0 : spec, err);
++	mbp143_vht_snapshot(ifp, "associated");
++}
++
+ static s32
+ brcmf_bss_connect_done(struct brcmf_cfg80211_info *cfg,
+@@ -6491,4 +6602,6 @@
+ 		if (completed) {
+ 			brcmf_get_assoc_ies(cfg, ifp);
++			mbp143_vht_flags(ifp, cfg_to_wiphy(cfg), "assoc_flags");
++			mbp143_vht_assoc(ifp, conn_info);
+ 			brcmf_update_bss_info(cfg, ifp);
+ 			set_bit(BRCMF_VIF_STATUS_CONNECTED,
+@@ -7350,4 +7463,7 @@
+ 	} else {
+ 		brcmf_get_bwcap(ifp, bw_cap);
++		if (mbp143_vht_target(ifp))
++			pr_info("mbp143-vht: setup nmode=%u vhtmode=%u mask5=%u\n",
++				nmode, vhtmode, bw_cap[NL80211_BAND_5GHZ]);
+ 	}
+ 	brcmf_dbg(INFO, "nmode=%d, vhtmode=%d, bw_cap=(%d, %d)\n",
+@@ -7376,4 +7492,5 @@
+ 	}
+ 
++	mbp143_vht_flags(ifp, wiphy, "bands_built");
+ 	if (vhtmode) {
+ 		(void)brcmf_fil_iovar_int_get(ifp, "txstreams", &txstreams);
+@@ -8274,8 +8391,14 @@
+ 	}
+ 
++	mbp143_vht_flags(ifp, wiphy, "reg_enter");
+ 	err = brcmf_translate_country_code(ifp->drvr, req->alpha2, &ccreq);
++	if (mbp143_vht_target(ifp))
++		pr_info("mbp143-vht: request=%.2s initiator=%d mapping=%d err=%d ccode=%.2s rev=%d\n",
++			req->alpha2, req->initiator, !!drvr->settings->country_codes,
++			err, ccreq.ccode, (s32)le32_to_cpu(ccreq.rev));
+ 	if (err)
+ 		return;
+ 
++	mbp143_vht_snapshot(ifp, "before_country");
+ 	err = brcmf_fil_iovar_data_set(ifp, "country", &ccreq, sizeof(ccreq));
+ 	if (err) {
+@@ -8283,4 +8406,5 @@
+ 		return;
+ 	}
++	mbp143_vht_snapshot(ifp, "after_country");
+ 	brcmf_setup_wiphybands(cfg);
+ }
+@@ -8397,4 +8521,5 @@
+ 		ops->dump_survey = brcmf_cfg80211_dump_survey;
+ 
++	mbp143_vht_snapshot(ifp, "before_register");
+ 	err = wiphy_register(wiphy);
+ 	if (err < 0) {
+@@ -8403,4 +8528,5 @@
+ 	}
+ 
++	mbp143_vht_snapshot(ifp, "registered");
+ 	err = brcmf_setup_wiphybands(cfg);
+ 	if (err) {
+--- a/pcie.c
++++ b/pcie.c
+@@ -1691,4 +1691,26 @@
+ }
+ 
++/* Match only complete expected entries in the packed host transfer. */
++static void mbp143_vht_nvram(struct pci_dev *pdev, const char *p, size_t len)
++{
++	bool fr = false, rev = false;
++
++	if (pdev->vendor != 0x14e4 || pdev->device != 0x43ba ||
++	    pdev->subsystem_vendor != 0x106b || pdev->subsystem_device != 0x0173)
++		return;
++	while (len && *p) {
++		size_t n = strnlen(p, len);
++
++		if (n == len)
++			break;
++		fr |= !strcmp(p, "ccode=FR");
++		rev |= !strcmp(p, "regrev=245");
++		p += n + 1;
++		len -= n + 1;
++	}
++	pr_info("mbp143-vht: host_transfer fr_present=%d rev245_present=%d\n",
++		fr, rev);
++}
++
+ static int brcmf_pcie_download_fw_nvram(struct brcmf_pciedev_info *devinfo,
+ 					const struct firmware *fw, void *nvram,
+@@ -1725,4 +1747,5 @@
+ 			  nvram_len;
+ 		memcpy_toio(devinfo->tcm + address, nvram, nvram_len);
++		mbp143_vht_nvram(devinfo->pdev, nvram, nvram_len);
+ 		brcmf_fw_nvram_free(nvram);
+ 

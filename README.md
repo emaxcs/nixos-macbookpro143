@@ -21,6 +21,8 @@ sudo nix --extra-experimental-features 'nix-command flakes' run \
   -- --full --country FR
 ```
 
+**France uniquement, essai VHT80 facultatif.** Ajouter `--nvram /chemin/prive/wifi-nvram.txt --fr-regrev 258` à la commande ci-dessus. Par défaut, la calibration est reprise telle quelle. Seule la révision 258 a été essayée au redémarrage. [Autres profils, résultats et retour arrière](docs/BCM43602-VHT80.md#gen31).
+
 Ajouter `--nvram /chemin/prive/wifi-nvram.txt` si nécessaire. Relire les fichiers générés, vérifier l’espace EFI et conserver la génération fonctionnelle. Ensuite seulement, construire et préparer le prochain démarrage.
 
 ```bash
@@ -37,6 +39,7 @@ Après connexion, ouvrir **Gestion de Touch ID** dans les applications GNOME ou 
 | Symptôme | Intervention et preuve |
 |---|---|
 | Broadcom BCM43602, perte du 5 GHz après S3 | Réponses aux transitions BSS et restauration du contrôle du frontal radio Apple avant le chargement du firmware. [Correctif FEM Linux](docs/BCM43602-FEM.md) à requalifier. Avec le précédent pilote, trois reprises courtes à 5 GHz et une à 2,4 GHz réussies sur Linux 6.18.70. [Mesures](docs/S3-FIELD-TEST.md) |
+| BCM43602 à 40 MHz en FR/0 | [GEN 30, essais en connexion](docs/BCM43602-VHT80.md#live) sur le canal 100. Cinq révisions expérimentales ont établi une liaison à 80 MHz. Retour à FR/0 vérifié. Puissance, comportement radar et stabilité à confirmer avant déploiement. |
 | Perte de son après veille | Le pilote Cirrus CS8409 surveille la perte d’état GPIO et réinitialise le chemin audio concerné. Haut-parleurs et micro testés, casque et très bas volume à requalifier. [Analyse](docs/RESUME-AUDIT.md) |
 | Touch Bar indisponible après reprise | Gestion des références HID, reprise USB et séquence ACPI SOCW encadrée. Ne jamais détacher puis rattacher iBridge à chaud. [Touch ID expérimental du profil complet](docs/TOUCH-ID.md). [Détails](docs/SOCW-RESUME.md) |
 | Erreurs PCIe Alpine Ridge | Séquencement SXFP ciblé. Les transferts Thunderbolt externes restent à tester. [Matrice](docs/HARDWARE.md) |

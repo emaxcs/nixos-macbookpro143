@@ -1,4 +1,134 @@
-# Reprise Touch ID T1 — 30 décembre 2026
+# GEN 31 - BCM43602 VHT80
+
+**Démarrage confirmé** - [Résultats et mode opératoire](BCM43602-VHT80.md#gen31).
+Les deux NVRAM installées indiquent FR/258. Canal 100/80, centre 5530 MHz,
+FR DFS-ETSI. Mesure manuelle 385/236 Mbit/s, pointe à 430 en réception.
+Révision interne à relire avant tout changement de profil. Aucun essai S3.
+Option de première installation `--fr-regrev` désactivée par défaut.
+144 tests Python et contrôles Nix du bootstrap, profil, fichiers Wi-Fi,
+scripts et D11AC réussis. Matrice de construction locale réussie sur
+6.12.123, 6.18.70, 7.3.10 et 7.4. Validation matérielle sur 6.18.70 seulement.
+
+# GEN 30 - BCM43602 VHT80 - 31 décembre 2026
+
+**Essai NVRAM seul après `4a2e9ed`** - La sauvegarde contient 00/245.
+La seule différence locale est le passage à FR/245. Les deux fichiers
+installés concordent. La reconstruction témoin reproduit exactement la
+GEN 30. La copie privée avec `regrev=258` a été construite hors ligne.
+Même noyau, modules, paramètres, logiciels et binaire Wi-Fi. Les deux
+copies décompressées diffèrent du témoin uniquement par cette ligne.
+Contrôle préalable sans privilèges réussi. Installation, vérification
+EFI privilégiée et démarrage à confirmer. Lire `mbp143-vht80` **avant**
+toute commande de changement de profil. Voir [interprétation](BCM43602-VHT80.md#nvram-test).
+Le système actif et la configuration de référence ont été laissés intacts.
+
+**Mode manuel de `8f2c714` testé en 5 GHz** - Les cinq candidats tiennent
+100/80, centre 106, pendant les relevés. Cinq restaurations FR/0 par Ctrl+C
+confirmées. [Speedtests manuels](BCM43602-VHT80.md#live) en Mbit/s,
+FR/0 211/201, FR/258 430/263 et FR/5 364/279. Moyenne du téléphone
+429,5/386 sur le même canal primaire. Priorité à FR/258 pour répéter les
+mesures et à FR/5 pour comparer l’émission. Aucun changement de production.
+Entrée, expiration des cinq minutes et mode manuel 2,4 GHz restent à
+confirmer sur la machine. Puissance, DFS, répétabilité et S3 restent ouverts.
+
+**Résultat matériel de `07fa3b3`** - [Campagne en connexion](BCM43602-VHT80.md#live)
+terminée. FR/2, 5, 258, 514 et 770 en 100/80, centre 106, concordance
+`0xe06a` et `iw`. Toutes les liaisons 2,4 GHz en 1/20. 12/12 liaisons,
+11/12 paires HTTPS, expiration du téléchargement 5 GHz FR/770. Les six
+passages MPC 0x4 vers 0x0 ont réussi. Retour FR/0 en 100/40 et reconnexion
+automatique confirmés. Aucune modification persistante. À suivre, isoler le
+débit local avec un serveur Ethernet, vérifier la répétabilité, la puissance
+et le comportement radar avant de choisir une révision. S3 séparé.
+
+**Après l’essai réel de `ccd2ec2`** - Le passage entre les deux bandes FR/0
+fonctionne. HTTPS descendant/montant 170,91/79,83 Mbit/s sur 100/40 et
+31,10/26,06 sur 1/20. Interruption avant la première association FR/2.
+Table FR/0 restaurée, reprise réseau manquée, redémarrage en GEN 30 confirmé.
+Deux déconnexions locales (motif 3), sans reconnexion après la seconde.
+L’ancien contrôle mélangeait masque radio et pays. La première erreur a été
+masquée. MPC reste à confirmer par la nouvelle trace. La variante de reprise
+vérifie séparément le blocage logiciel, le pays et la prise en charge par
+NetworkManager. 134 tests Python réussis. Prochaine commande en conditions
+RF contrôlées, `mbp143-vht80-live --resume-lab-speed` depuis le terminal du
+Mac. Cinq candidats à mesurer, puis FR/0, sur 5 et 2,4 GHz. Aucun candidat
+validé en connexion à ce stade. Voir [protocole](BCM43602-VHT80.md#live).
+
+**Reprise après redémarrage** - Génération 30 démarrée et vérifiée contre le
+profil système. Linux 6.18.70, canal 100/40, centre 5510 MHz, -53 dBm et
+300/300 Mbit/s PHY. Le précontrôle NetworkManager identifie les deux bandes
+à 2412 et 5500 MHz. Le paquet de `ea74c4c` et les contrôles Nix scripts et
+D11AC ont été reconstruits ou vérifiés. Le script révisé conserve le bilan
+partiel, distingue les liens des débits et répartit les mesures dans le temps.
+Prochaine étape en conditions RF contrôlées, `--lab-both-speed` au terminal
+local. Aucun profil expérimental n’a encore été qualifié en liaison réelle.
+
+**Puissance, GEN 30** - FR/0 connecté à 40 MHz sur 100, -59 dBm, RX/TX
+PHY 240/243 Mbit/s. Table de puissance refusée (-52), cible non vérifiable
+par le premier lecteur. Lecteur GET_VAR mis à jour en `aef07f4`. Comparateur
+`--targets-offline` du commit `bfda339` exécuté sur la machine. En connexion
+avant et après, version 0, canal 0xd866, trois chaînes et au moins un octet
+hors plage. Échec de commande hors connexion avant la fin du contrôle FR/0.
+**0/5 candidats testés pour la puissance**, retour et reconnexion FR/0 confirmés.
+Le code -52 précédent concernait une autre commande. Le nouveau comparateur
+identifie les opérations, les chaînes et le nombre de paires complètes.
+Avec `9a4dea3`, les trois chaînes donnent -128 en connexion et GET
+`txpwr_target_max` échoue avec -52 dès la déconnexion, avant même le
+blocage radio, puis encore à 100/40 radio bloquée. Ne pas répéter.
+La puissance rayonnée et le traitement réel d’un radar restent inconnus.
+
+**Liaison** - Précontrôle réel, 5500 et 2412 MHz sur le même réseau.
+Premier contrôle FR/0 sur 100/40, 147,99 / 48,66 Mbit/s HTTPS.
+La bascule 2,4 GHz n’a pas confirmé le point d’accès. Retour FR/0 confirmé.
+Nouvelle variante `vht80-live` avec copies temporaires des profils, bande et
+point d’accès fixés, 123 tests Python. La campagne sur cinq révisions
+reste expérimentale et sans résultat physique. Voir [protocole](BCM43602-VHT80.md#live).
+
+**DFS mesuré, GEN 30** - Le testeur a lancé `--dfs-offline` du commit
+`6594129`. FR/0, 2, 5, 258, 514 et 770 ont donné les mêmes 114 lectures
+sur les 19 canaux HT20 (quatre hors DFS à 0x07, quinze à 0x2f).
+Recouvrement public macOS en zone DFS, 15/15 et 14/14 à 20 et 40 MHz,
+0/12 à 80 MHz sur FR/0, 12/12 sur chacun des cinq candidats. Aucun
+profil expérimental utilisé en connexion. Retour et reconnexion FR/0
+confirmés à 40 MHz sur 100. Ne pas répéter ces lectures pour ce firmware.
+
+**DFS inventory complete** - Six matching flag sets on 19 primaries.
+All five trials cover the twelve public Apple VHT80 entries on DFS
+primaries, including 100. Actual radar handling and power limits remain
+unverified. Reconnected on FR/0 at 40 MHz.
+
+**Matrice terminée sur 106b:0173** - Le testeur a exécuté le comparateur
+`7f833b5` sur la GEN 30 après l’essai FR/3 de `8e66686`. 18 tables lues sur
+21 valeurs, trois groupes et trois erreurs -52 (4, 245, 260). FR/2, 5, 258,
+514 et 770 offrent les quatre primaires du centre 106 en 80 MHz avec 18
+configurations HT40 en 2,4 GHz. Les autres profils VHT80 n’offrent que
+20 MHz en 2,4 GHz. Retour à FR/0 et reconnexion confirmés. Ne pas répéter
+la matrice pour cette version du firmware. Aucun profil expérimental déployé.
+
+**Suite** - Pour 106b:0173 et le firmware 7.35.177.61, obtenir la correspondance
+FR du constructeur et les limites RF avant un test en émission. Vérifier
+ensuite l’association réelle à 5530 MHz de centre, les débits, la stabilité
+et les deux bandes. Un démarrage de diagnostic séparé permettrait de localiser
+la sélection initiale de FR/0. Aucun changement de génération ni push.
+
+**Hardware matrix complete** - 18 inventories and three SET errors on the
+reference board. Five revisions expose 80 MHz on primary 100 and retain
+2.4 GHz HT40 entries. FR/0 was restored and reconnection succeeded. Board
+mapping, power, radar behavior, actual 80 MHz association and throughput
+remain open. No automatic selection or publication.
+
+Branche locale `fix/bcm43602-vht80`, base `e8da333`. [Mesures, sources, tests et retour arrière / evidence and rollback](BCM43602-VHT80.md).
+Le testeur confirme une reprise après veille prolongée capot fermé avec son, Touch Bar et Wi-Fi. Durée et mode non instrumentés pour cet essai. La largeur reste à 40 MHz. Le lecteur GET_VAR confirme FR/0 et zéro VHT80. Le système de diagnostic 6.18.70 a été construit et sa résolution vérifiée, sans démarrage. GEN 30 reste active. Aucun changement de pays, de calibration ou de puissance.
+Prochaine étape, obtenir les paramètres Apple/Broadcom pour 106b:0173 et comparer les mesures de la même carte. Ne pas déployer les valeurs d’un autre modèle. Aucun push avant validation.
+
+Long closed-lid sleep followed by working audio, Touch Bar and Wi-Fi was reported once. Mode and duration were not measured. GEN 30 remains active at 40 MHz. Firmware FR/0 confirmed. Diagnostic candidate built and checked for module selection, never booted. Await board-specific RF evidence.
+
+## Retour de macOS - comparaison avant veille
+
+MacBookPro14,3, BCM43602/2 confirmée, 106b:0173. macOS 26.7.3 associé à 80 MHz sur le canal 100, lecture privée refusée. GEN 30 redémarrée, même point d’accès à 80 MHz, liaison à 40 MHz. FR/0 confirmé avant S3, les 68 entrées correspondent aux deux anciennes captures. Les masques cfg80211 sont instrumentés dans le candidat uniquement. Avant toute activation, conserver GEN 30 et obtenir un accord. La table RF de la carte reste à établir.
+
+Same board, same channel. macOS reached 80 MHz, Linux firmware exposed zero 80 MHz entries before suspend. The optional channel-flag trace needs a separate approved boot. The installed system performs no automatic revision selection.
+
+## Historique Touch ID T1 - 30 décembre 2026
 
 ## État de main / Current status
 

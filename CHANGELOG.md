@@ -2,6 +2,8 @@
 
 ## main
 
+- [BCM43602 VHT80](docs/BCM43602-VHT80.md#gen31) - Option française facultative `--fr-regrev` pour le profil complet. 100/80 observé après redémarrage avec 258. / Optional French revision for full installs. Channel 100 at 80 MHz observed after one reboot with 258.
+
 - [BCM43602](docs/BCM43602-FEM.md) - remplacement du code FEM local par le correctif Linux dab5da625c6c. BTM reste indépendant. / Replace local FEM code with Linux dab5da625c6c. Keep BTM separate.
 
 - GNOME et Touch Bar dès GDM, inscription Touch ID volontaire, préchargement après autorisation et trousseau existant. Mot de passe à la première connexion et en secours. Détection EFI en lecture seule par défaut.

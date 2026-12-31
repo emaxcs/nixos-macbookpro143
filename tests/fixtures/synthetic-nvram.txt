@@ -3,3 +3,5 @@ vendid=0x14e4
 devid=0x43ba
 macaddr=00:11:22:33:44:55
 dummy=1
+ccode=00
+regrev=245

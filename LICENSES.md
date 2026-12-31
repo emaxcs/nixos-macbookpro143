@@ -10,6 +10,8 @@ Le fichier [LICENSE](LICENSE) couvre les créations originales du projet, dont l
 | `touchid/greeter-layout.patch` | MIT | T1Bridge contributors, 81cbdf81026a16e02f0bea74735c6b029a8ffae2. Disposition et tests Fn / Layout and Fn tests. |
 | `touchid/manager/`, `tests/test_touchid_policy.py` | GPL-2.0-or-later | Gestionnaire GTK, même choix que fprintd. / GTK manager, same license choice as fprintd. |
 | `touchid/pam-generic-prompt.patch`, `touchid/pam-polkit-locale.patch` | GPL-2.0-or-later | fprintd, Daniel Drake et Bastien Nocera. Invite générique / Generic authentication prompt |
+| `packages/brcmfmac-vht80-diag.patch` | [ISC](LICENSES/ISC.txt) | Broadcom Corporation 2010, 2014. Linux cfg80211.c and pcie.c, opt-in observation only, 31 December 2026 |
+| `qualification/vht80-macos.pl` | MIT | Apple80211 request layout adapted from [Julien Roncaglia, 2026](https://github.com/vbfox/brcmfmac-country-tables/tree/9a4597995b03f5d71829be6212a407e5442c405d). Notice included in the script. |
 | `packages/brcmfmac-btm.patch`, `packages/mbp143-btm.h`, `packages/linux-dab5da625c6c.patch`, `tests/{btm,fem}.c` | [ISC](LICENSES/ISC.txt) | Broadcom Corporation 2012, 2014. Linux p2p.c and pcie.c, BSS transitions and [Sergey Armodin’s FEM change](docs/BCM43602-FEM.md) |
 | `packages/t1-resume.patch` | GPL-2.0-only | Ronald Tschalär 2017–2018, Apple Touch Bar HID lifecycle |
 | `packages/cs8409-resume.patch` | GPL-2.0-only for project changes | davidjo and contributors, CS8409 system resume. Retain all original notices and any broader upstream permissions |

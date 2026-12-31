@@ -7,6 +7,7 @@ mode=prepare
 candidate=false
 wifi=false
 country=
+fr_regrev=
 nvram=
 touchid_user=
 while (($#)); do
@@ -20,12 +21,21 @@ while (($#)); do
       touchid_user=$2; candidate=true; wifi=true; shift ;;
     --wifi) wifi=true ;;
     --country) (($# >= 2)) || die "--country requires ISO alpha-2"; country=$2; shift ;;
+    --fr-regrev)
+      [[ $# -ge 2 && -z $fr_regrev && $2 =~ ^(2|5|258|514|770)$ ]] ||
+        die "Choose one --fr-regrev 2, 5, 258, 514 or 770"
+      fr_regrev=$2; shift ;;
     --nvram) (($# >= 2)) || die "--nvram requires local board file"; nvram=$2; shift ;;
-    --help) echo "bootstrap [--root /mnt] [--boot | --install] [--full | --wifi | --gnome-touchid USER] [--country FR] [--nvram FILE]"; exit 0 ;;
+    --help) echo "bootstrap [--root /mnt] [--boot | --install] [--full | --wifi | --gnome-touchid USER] [--country FR] [--nvram FILE] [--fr-regrev 2|5|258|514|770]"; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
   shift
 done
+if [[ -n $fr_regrev ]]; then
+  [[ $candidate == true && $country == FR && -n $nvram ]] ||
+    die "--fr-regrev requires --full or --gnome-touchid, --country FR and --nvram FILE"
+  echo "Experimental French BCM43602 revision $fr_regrev. Use only in France with matching board calibration."
+fi
 if [[ -n $country || -n $nvram ]]; then
   $wifi || die "--country and --nvram require --wifi"
 fi
@@ -68,6 +78,10 @@ if $wifi; then
 fi
 if [[ -n $country ]]; then
   sed -i "s/wifi.country = null;/wifi.country = \"$country\";/" "$tmp/mbp143.nix"
+fi
+if [[ -n $fr_regrev ]]; then
+  sed -i "/wifi.country = /a\    wifi.frRegrev = $fr_regrev;" "$tmp/mbp143.nix"
+  grep -Fq "wifi.frRegrev = $fr_regrev;" "$tmp/mbp143.nix" || die "Missing Wi-Fi template setting"
 fi
 if [[ -n $nvram ]]; then
   sed -i 's|wifi.nvramFile = null;|wifi.nvramFile = ./mbp143-wifi.nvram;|' "$tmp/mbp143.nix"

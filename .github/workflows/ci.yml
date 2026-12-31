@@ -74,6 +74,10 @@ jobs:
           nix eval --json "path:$fixture#nixosConfigurations.macbookpro143.config.hardware.macbookpro143.touchId.warmup" --override-input mbp143 "path:$PWD" | grep -Fx true
           nix eval --json "path:$fixture#nixosConfigurations.macbookpro143.config.hardware.macbookpro143.preferSystemdBootNext" --override-input mbp143 "path:$PWD" | grep -Fx false
           nix eval --raw "path:$fixture#nixosConfigurations.macbookpro143.config.system.build.toplevel.drvPath" --override-input mbp143 "path:$PWD"
+          nix run path:.#bootstrap -- --help | grep -F -- --fr-regrev
+          sed -i '/wifi.country = "FR";/a\    wifi.frRegrev = 258;' "$fixture/mbp143.nix"
+          nix eval --raw "path:$fixture#nixosConfigurations.macbookpro143.config.system.build.toplevel.drvPath" --override-input mbp143 "path:$PWD"
+          nix build --no-link --no-update-lock-file path:.#checks.x86_64-linux.wifi-firmware-layout
       - name: Check pinned private preparation reference
         run: |
           tmp=$(mktemp -d)

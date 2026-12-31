@@ -96,6 +96,12 @@
         };
       };
       wifiDenied = testSystem { hardware.macbookpro143.wifi.firmwareSupplicantWorkaround = true; };
+      wifi258 = wifiCandidate.extendModules {
+        modules = [ { hardware.macbookpro143.wifi.frRegrev = 258; } ];
+      };
+      wrongCountry = wifi258.extendModules {
+        modules = [ { hardware.macbookpro143.wifi.country = nixpkgs.lib.mkForce "DE"; } ];
+      };
       denied = testSystem { hardware.macbookpro143.touchbar.enable = true; };
       guard = assert builtins.any (a: !a.assertion &&
           a.message == "Explicitly acknowledge experimental MacBookPro14,3 features first.")
@@ -106,6 +112,9 @@
         assert builtins.elem "brcmfmac.feature_disable=0x2000" wifiCandidate.config.boot.kernelParams;
         assert builtins.elem "cfg80211.ieee80211_regdom=FR" wifiCandidate.config.boot.kernelParams;
         assert wifiCandidate.config.hardware.wirelessRegulatoryDatabase;
+        assert wifiCandidate.config.hardware.macbookpro143.wifi.frRegrev == null;
+        assert builtins.any (a: !a.assertion && nixpkgs.lib.hasPrefix "wifi.frRegrev requires" a.message)
+          wrongCountry.config.assertions;
         assert wifiCandidate.config.environment.etc."modprobe.d/firmware.conf".text ==
           "options firmware_class path=${wifiCandidate.config.hardware.firmware}/lib/firmware";
         assert !(builtins.elem "brcmfmac.feature_disable=0x2000" baseline.config.boot.kernelParams);
@@ -180,6 +189,10 @@
         '';
         early-wake-lab = kp.callPackage ./qualification/early-wake {};
       } // {
+        vht80-report = pkgs.callPackage ./qualification/vht80.nix {};
+        vht80-fr3-lab = pkgs.callPackage ./qualification/fr3-lab.nix {};
+        vht80-live = pkgs.callPackage ./qualification/vht80-live.nix {};
+        brcmfmac-vht80-diag = kp.callPackage ./packages/brcmfmac-btm.nix { fem = true; diagnostic = true; };
         brcmfmac-fem-lab = kp.callPackage ./packages/brcmfmac-btm.nix { fem = true; };
         brcmfmac-btm-lab = kp.callPackage ./packages/brcmfmac-btm.nix {};
         portable = portable kp;
@@ -315,6 +328,15 @@
              grep -qx 'IPAddressDeny=any' t1-xart-storage@.service
              touch "$out"
            '';
+        brcmfmac-vht80-diag = self.packages.${system}.brcmfmac-vht80-diag;
+        d11ac = pkgs.runCommandCC "mbp143-d11ac" {
+          nativeBuildInputs = [ pkgs.gnutar pkgs.xz ];
+        } ''
+          tar -xf "${kp.kernel.src}" --strip-components=6 --wildcards '*/drivers/net/wireless/broadcom/brcm80211/*'
+          bash ${./tests/d11ac.sh} .
+          bash ${./tests/country43602.sh} .
+          touch "$out"
+        '';
         brcmfmac-fem-lab = self.packages.${system}.brcmfmac-fem-lab;
         brcmfmac-btm-lab = self.packages.${system}.brcmfmac-btm-lab;
         lid-wake-hook = pkgs.runCommand "mbp143-lid-wake-check" {} ''
@@ -393,6 +415,9 @@
           hasReader = name: nixpkgs.lib.hasInfix "pam_fprintd.so max-tries=1 timeout=10" c.security.pam.services.${name}.text;
         in assert !(cold.systemd.services ? mbp143-t1-warmup);
            assert !(c.systemd.services ? mbp143-boot-next);
+           assert !c.hardware.macbookpro143.wifi.vht80Diagnostics;
+           assert !(c.systemd.timers ? mbp143-vht80);
+           assert !(c.systemd.services ? mbp143-vht80);
            assert c.hardware.macbookpro143.audio.enable && c.hardware.macbookpro143.power.alpineRidgeSxfp;
            assert c.hardware.macbookpro143.touchId.experimentalSocw && c.hardware.macbookpro143.touchId.wakeDisplay;
            assert c.boot.loader.systemd-boot.configurationLimit == 3;
@@ -419,7 +444,8 @@
         wifi-firmware-layout = pkgs.runCommand "mbp143-wifi-firmware-layout" {
           nativeBuildInputs = [ pkgs.zstd pkgs.xz ];
         } ''
-          tree=${wifiCandidate.config.hardware.firmware}/lib/firmware/brcm
+          check_tree() {
+          local tree=$1 expected=$2
           for name in brcmfmac43602-pcie.txt "brcmfmac43602-pcie.Apple Inc.-MacBookPro14,3.txt"; do
             if [ -f "$tree/$name.zst" ]; then
               zstd -dc < "$tree/$name.zst" > actual
@@ -428,9 +454,13 @@
             else
               cp "$tree/$name" actual
             fi
-            cmp actual ${./tests/fixtures/synthetic-nvram.txt}
+            cmp actual "$expected"
           done
           test -f "$tree/brcmfmac43602-pcie.bin" || test -f "$tree/brcmfmac43602-pcie.bin.zst" || test -f "$tree/brcmfmac43602-pcie.bin.xz"
+          }
+          check_tree ${wifiCandidate.config.hardware.firmware}/lib/firmware/brcm ${./tests/fixtures/synthetic-nvram.txt}
+          sed -e 's/^ccode=00$/ccode=FR/' -e 's/^regrev=245$/regrev=258/' ${./tests/fixtures/synthetic-nvram.txt} > expected258
+          check_tree ${wifi258.config.hardware.firmware}/lib/firmware/brcm expected258
           touch "$out"
         '';
         bootstrap = self.packages.${system}.bootstrap;
@@ -448,12 +478,14 @@
           touch "$out"
         '';
         scripts = pkgs.runCommand "mbp143-script-tests" {
-          nativeBuildInputs = [ pkgs.bash pkgs.shellcheck pkgs.python3 pkgs.util-linux pkgs.patch ];
+          nativeBuildInputs = [ pkgs.bash pkgs.shellcheck pkgs.python3 pkgs.perl pkgs.util-linux pkgs.patch ];
         } ''
           cp -r ${./.} source
           chmod -R u+w source
           cd source
           shellcheck touchid/gnome/provider touchid/*.sh touchid/guard-t1-ncm scripts/*.sh portable/*.sh qualification/*.sh offline/*.sh release/*.sh
+          shellcheck tests/country43602.sh tests/d11ac.sh
+          perl tests/vht80-macos.pl
           python3 -m unittest discover -s tests -v
           touch "$out"
         '';

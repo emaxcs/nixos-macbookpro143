@@ -165,6 +165,8 @@ sudo cat /mnt/etc/nixos/mbp143.nix
 sudo nixos-install --flake path:/mnt/etc/nixos#macbookpro143
 ```
 
+En France uniquement, ajouter `--fr-regrev 258` à la fin de la ligne du bootstrap contenant `--full --country FR --nvram "$NVRAM"` pour le système installé. Choix possibles 2, 5, 258, 514 ou 770. Aucun par défaut. La session live et le fichier USB restent inchangés. [Mesures et retour arrière](BCM43602-VHT80.md#gen31).
+
 Omettre l'affectation et l'option NVRAM si inutiles. Le bootstrap prépare seulement ; la dernière commande officielle installe sur la cible montée et configure le bootloader. Redémarrer après succès. Raccourci explicite : `--root /mnt --full --country FR --install` (ajouter l'option NVRAM si nécessaire).
 
 ## 4. Ce que le profil complet intègre

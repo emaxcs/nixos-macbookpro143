@@ -14,7 +14,23 @@ class Bootstrap(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.check_profile(mode)
 
-    def check_profile(self, mode):
+    def test_fr_profiles(self):
+        for rev in (2, 5, 258, 514, 770):
+            with self.subTest(rev=rev):
+                self.check_profile('--full', rev)
+
+    def test_invalid_fr_profiles(self):
+        script = ROOT / 'scripts/bootstrap.sh'
+        opts = ['--full', '--country', 'FR', '--nvram', 'file']
+        for args in [opts + ['--fr-regrev', '3'], ['--full', '--fr-regrev', '258'],
+                     ['--wifi', '--country', 'FR', '--nvram', 'file', '--fr-regrev', '2'],
+                     ['--full', '--country', 'DE', '--nvram', 'file', '--fr-regrev', '5'],
+                     opts + ['--fr-regrev', '2', '--fr-regrev', '5']]:
+            run = subprocess.run(['bash', script, *args], capture_output=True)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertIn(b'--fr-regrev', run.stderr)
+
+    def check_profile(self, mode, rev=None):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             cfg = root / 'etc/nixos'
@@ -33,8 +49,13 @@ class Bootstrap(unittest.TestCase):
             (source / 'modules').mkdir()
             (source / 'modules/gnome-touchid.nix').write_text('{}')
 
+            nvram = ROOT / 'tests/fixtures/synthetic-nvram.txt'
+            extra = ['fixture'] if mode == '--gnome-touchid' else []
+            if rev:
+                extra += ['--country', 'FR', '--nvram', str(nvram), '--fr-regrev', str(rev)]
+
             def prepare():
-                return subprocess.run(['bash', '-c', script, 'test', '--root', tmp, mode] + (['fixture'] if mode == '--gnome-touchid' else []),
+                return subprocess.run(['bash', '-c', script, 'test', '--root', tmp, mode] + extra,
                                       env=dict(os.environ, MBP_TEMPLATE=str(ROOT / 'templates/official-install'),
                                                MBP_SOURCE=str(source)), capture_output=True)
             if mode != '--wifi':
@@ -49,6 +70,12 @@ class Bootstrap(unittest.TestCase):
                 self.assertEqual(run.returncode, 0, run.stderr)
             self.assertIn('path:./mbp143-source', (cfg / 'flake.nix').read_text())
             profile = 'base' if mode == '--wifi' else 'full'
+            generated = (cfg / 'mbp143.nix').read_text()
+            if rev:
+                self.assertIn(f'wifi.frRegrev = {rev};', generated)
+                self.assertEqual((cfg / 'mbp143-wifi.nvram').read_bytes(), nvram.read_bytes())
+            else:
+                self.assertNotIn('wifi.frRegrev', generated)
             self.assertNotIn('touchbar.enable = true;', (cfg / 'mbp143.nix').read_text())
             if mode == '--gnome-touchid':
                 self.assertIn('touchId.enrollmentUser = "fixture";', (cfg / 'mbp143.nix').read_text())
