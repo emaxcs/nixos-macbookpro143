@@ -3,7 +3,8 @@
 **Démarrage confirmé** - [Résultats et mode opératoire](BCM43602-VHT80.md#gen31).
 Les deux NVRAM installées indiquent FR/258. Canal 100/80, centre 5530 MHz,
 FR DFS-ETSI. Mesure manuelle 385/236 Mbit/s, pointe à 430 en réception.
-Révision interne à relire avant tout changement de profil. Aucun essai S3.
+Lecture directe après démarrage confirmée FR/258, 84 entrées dont 16 à
+80 MHz, 4 au centre 106, chanspec 0xe06a, PHY 650/650. Aucun essai S3.
 Option de première installation `--fr-regrev` désactivée par défaut.
 144 tests Python et contrôles Nix du bootstrap, profil, fichiers Wi-Fi,
 scripts et D11AC réussis. Matrice de construction locale réussie sur
